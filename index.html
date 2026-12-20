@@ -28,6 +28,14 @@ small{opacity:.75}.hidden{display:none}label{font-size:13px;opacity:.85}
 .lead,.conv{border-top:1px solid #23486b;padding:10px 0}
 .phone{max-width:360px;margin:auto;background:#0a0f16;border:2px solid #33475e;border-radius:28px;padding:16px}
 .sms{background:#1c3d5f;border-radius:16px;padding:11px;margin:8px 0}
+.badge{display:inline-block;background:#f5a623;color:#10233a;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.badge.red{background:#e5484d;color:#fff}.badge.green{background:#30a46c;color:#fff}.badge.grey{background:#3a5573;color:#dbeafe}
+.stars button{background:none;border:0;font-size:34px;cursor:pointer;color:#5b7a99;padding:2px}
+.stars button.on{color:#f5a623}
+.roomgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.room{border-radius:12px;padding:10px;background:#102c47;border:1px solid #2b4d6e}
+.room b{font-size:18px}
+canvas.qr{background:#fff;border-radius:12px;padding:8px}
 @media(max-width:560px){h1{font-size:20px}#chat{height:52vh}}
 </style></head><body>
 <header>
@@ -37,6 +45,7 @@ small{opacity:.75}.hidden{display:none}label{font-size:13px;opacity:.85}
 </header>
 <nav>
 <button data-tab="guest" class="on" id="tabGuest"></button>
+<button data-tab="services" id="tabServices">Services</button>
 <button data-tab="sim" id="tabSim"></button>
 <button data-tab="admin" id="tabAdmin"></button>
 <button data-tab="roi" id="tabRoi"></button>
@@ -62,6 +71,86 @@ small{opacity:.75}.hidden{display:none}label{font-size:13px;opacity:.85}
   <p id="bookResult"></p>
  </div>
 </section>
+
+<section id="guestpage" class="hidden">
+ <div class="card"><h2 id="gpTitle">Your stay</h2><p id="gpInfo"></p>
+  <h3 data-s="checkinT"></h3>
+  <div class="grid">
+   <label><span data-s="name"></span><input id="gpName"></label>
+   <label><span data-s="phone"></span><input id="gpPhone"></label>
+   <label>ETA<input id="gpEta" placeholder="4:30 PM"></label>
+   <label><span data-s="requests"></span><input id="gpReq"></label>
+  </div>
+  <p><button class="act" id="gpCheckinBtn"></button></p><p id="gpCheckinOut"></p>
+ </div>
+ <div class="card"><h3 data-s="upsellT"></h3><div id="gpUpsells"></div>
+  <p id="gpTotal"></p><button class="act" id="gpUpsellBtn"></button><p id="gpUpsellOut"></p></div>
+ <div class="card"><h3 data-s="compendiumT"></h3><div id="gpCompendium"></div></div>
+ <div class="card"><h3 data-s="requestT"></h3>
+  <div class="grid">
+   <label><span data-s="room"></span><input id="gpRoom" placeholder="101"></label>
+   <label><span data-s="type"></span><select id="gpReqType">
+     <option value="towels">Extra towels / Полотенца</option>
+     <option value="housekeeping">Housekeeping / Уборка</option>
+     <option value="maintenance">Maintenance / Ремонт</option>
+     <option value="other">Other / Другое</option></select></label>
+   <label><span data-s="desc"></span><input id="gpReqDesc"></label>
+  </div>
+  <p><button class="act" id="gpReqBtn"></button></p><p id="gpReqOut"></p>
+ </div>
+ <div class="card"><h3 data-s="pulseT"></h3><div id="gpReview"></div></div>
+</section>
+<section id="services" class="hidden">
+ <div class="card"><h3 data-s="guestLinkT"></h3><p><small data-s="guestLinkN"></small></p>
+  <button class="act" id="demoGuestBtn"></button><p id="demoGuestOut"></p></div>
+ <div class="card"><h3 data-s="pulseT"></h3><div id="svcReview"></div></div>
+ <div class="card"><h3 data-s="groupT"></h3>
+  <div class="grid">
+   <label><span data-s="name"></span><input id="gName"></label>
+   <label><span data-s="phone"></span><input id="gPhone"></label>
+   <label>Email<input id="gEmail"></label>
+   <label><span data-s="eventType"></span><select id="gType">
+     <option value="wedding">Wedding / Свадьба</option><option value="group">Group / Группа</option>
+     <option value="military">Military / Government</option><option value="sports">Sports team / Команда</option>
+     <option value="corporate">Corporate / Корпоратив</option></select></label>
+   <label><span data-s="checkin"></span><input id="gIn" type="date"></label>
+   <label><span data-s="checkout"></span><input id="gOut" type="date"></label>
+   <label><span data-s="roomsCount"></span><input id="gRooms" type="number" value="10" min="1"></label>
+   <label><span data-s="guests"></span><input id="gGuests" type="number" value="20" min="1"></label>
+  </div>
+  <p><button class="act" id="groupBtn"></button></p><p id="groupOut"></p></div>
+ <div class="card"><h3 data-s="beachT"></h3>
+  <div class="row" style="align-items:flex-start"><div style="flex:1"><div id="beachMenu"></div>
+   <div class="grid" style="margin-top:10px">
+    <label><span data-s="name"></span><input id="beachName"></label>
+    <label><span data-s="location"></span><input id="beachLoc" placeholder="Chair 12 / Room 101"></label>
+   </div>
+   <p><button class="act" id="beachBtn"></button></p><p id="beachOut"></p></div>
+   <div style="text-align:center"><canvas class="qr" id="beachQr" width="180" height="180"></canvas>
+   <div><small data-s="qrNote"></small></div></div>
+  </div></div>
+ <div class="card"><h3 data-s="parkingT"></h3>
+  <div class="grid">
+   <label><span data-s="name"></span><input id="pkName"></label>
+   <label><span data-s="phone"></span><input id="pkPhone"></label>
+   <label><span data-s="date"></span><input id="pkDate" type="date"></label>
+   <label><span data-s="plate"></span><input id="pkPlate" placeholder="ABC-1234"></label>
+   <label><span data-s="vehicle"></span><select id="pkType">
+     <option value="standard">Standard $15</option><option value="second-car">Second car $25</option>
+     <option value="oversized">Oversized $35</option><option value="boat-trailer">Boat trailer $45</option></select></label>
+   <label><span data-s="nights"></span><input id="pkNights" type="number" value="2" min="1"></label>
+  </div>
+  <p><button class="act" id="parkingBtn"></button></p><p id="parkingOut"></p></div>
+ <div class="card"><h3 data-s="lostT"></h3>
+  <div class="grid">
+   <label><span data-s="name"></span><input id="lfName"></label>
+   <label><span data-s="contact"></span><input id="lfContact"></label>
+   <label><span data-s="item"></span><input id="lfItem"></label>
+   <label><span data-s="where"></span><input id="lfWhere"></label>
+   <label><span data-s="desc"></span><input id="lfDesc"></label>
+  </div>
+  <p><button class="act" id="lostBtn"></button></p><p id="lostOut"></p></div>
+</section>
 <section id="sim" class="hidden">
  <div class="card"><h3 id="smsTitle"></h3><p><small id="smsNote"></small></p>
   <div class="row"><input id="smsPhone" placeholder="+1 757 555 0100"><button class="act" id="smsBtn"></button></div>
@@ -82,6 +171,38 @@ small{opacity:.75}.hidden{display:none}label{font-size:13px;opacity:.85}
   <div class="grid" id="kpis"></div>
   <div class="card"><h3>Leads / direct bookings</h3><div id="leads"></div></div>
   <div class="card"><h3>Recent conversations</h3><div id="convs"></div></div>
+  
+  <div class="card"><h3>📥 Unified inbox <span class="badge red" id="unreadBadge"></span></h3>
+   <div class="chips" id="inboxFilters"></div><div id="inbox"></div>
+   <p><button class="act" id="inboxReadAll">Mark all read</button></p></div>
+  <div class="card"><h3>🔔 Owner notifications</h3><p id="notifyStatus"></p>
+   <p><small>Where guest messages go: this inbox instantly + Telegram / webhook / email alert when configured below in Hotel settings (telegram_bot_token + telegram_chat_id, notify_webhook_url, notify_email + resend_api_key).</small></p>
+   <button class="act" id="notifyTestBtn">Send test notification</button><p id="notifyTestOut"></p>
+   <div id="notifLog"></div></div>
+  <div class="card"><h3>🧹 Ops board — rooms</h3><div class="roomgrid" id="roomsBoard"></div>
+   <h3>Tickets</h3><div id="tickets"></div>
+   <div class="grid">
+    <label>Room<input id="tkRoom"></label>
+    <label>Type<select id="tkType"><option value="housekeeping">Housekeeping / Уборка</option>
+     <option value="maintenance">Maintenance / Ремонт</option><option value="other">Other</option></select></label>
+    <label>Priority<select id="tkPrio"><option>low</option><option selected>medium</option><option>high</option></select></label>
+    <label>Assignee<input id="tkAssignee"></label>
+    <label>Photo URL<input id="tkPhoto"></label>
+    <label>Description<input id="tkDesc"></label>
+   </div>
+   <p><button class="act" id="ticketBtn">Create ticket</button></p></div>
+  <div class="card"><h3>⭐ Review Rescue</h3><div id="reviews"></div></div>
+  <div class="card"><h3>🎉 Group / wedding / military pipeline</h3><div id="groups"></div></div>
+  <div class="card"><h3>🏖 Beach / pool orders</h3><div id="orders"></div></div>
+  <div class="card"><h3>🅿 Parking passes</h3><div id="parkingList"></div></div>
+  <div class="card"><h3>🔎 Lost &amp; Found</h3><div id="lostList"></div></div>
+  <div class="card"><h3>📣 Storm / rip-current broadcast (simulation)</h3>
+   <div class="grid"><label>Title<input id="bcTitle" value="⚠️ Rip current warning"></label>
+   <label>Channel<select id="bcChannel"><option value="sms-simulated">SMS (simulated)</option>
+    <option value="email-simulated">Email (simulated)</option></select></label></div>
+   <label>Message<textarea id="bcBody" rows="2">Strong rip currents today — please swim near lifeguards only. — Seabreeze Inn</textarea></label>
+   <p><button class="act" id="broadcastBtn">Send broadcast to current guests</button></p>
+   <p id="broadcastOut"></p><div id="broadcasts"></div></div>
   <div class="card"><h3>Hotel settings</h3><div class="grid" id="settingsForm"></div>
    <p><button class="act" id="saveSettings">Save settings</button></p></div>
   <div class="card"><h3>Knowledge base (EN answers; other languages use built-in translations)</h3>
@@ -133,13 +254,13 @@ function applyLang(){
  $("chips").innerHTML=t.chips.map(c=>`<button>${c}</button>`).join("");
  document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>sendMsg(b.textContent));
  document.querySelectorAll("#langs button").forEach(b=>b.classList.toggle("on",b.dataset.l===lang));
- calcRoi();
+ calcRoi(); if(typeof applyServicesLang==='function') applyServicesLang();
 }
 $("langs").innerHTML=LANG_META.map(([l,n])=>`<button data-l="${l}">${n}</button>`).join("");
 document.querySelectorAll("#langs button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;applyLang();greet();});
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
- ["guest","sim","admin","roi"].forEach(s=>$(s).classList.toggle("hidden",s!==b.dataset.tab));});
+ ["guest","services","sim","admin","roi"].forEach(s=>$(s).classList.toggle("hidden",s!==b.dataset.tab));});
 function bubble(text,who){const d=document.createElement("div");d.className="msg "+who;d.textContent=text;$("chat").appendChild(d);$("chat").scrollTop=1e9;}
 async function greet(){ const r=await api("/api/chat",{message:"hello",lang,conversation_id:convId});
  convId=r.conversation_id; bubble(r.reply,"ai"); }
@@ -156,7 +277,7 @@ document.querySelectorAll("#upsells button").forEach(b=>b.onclick=()=>{
  b.style.background=selectedUpsells.has(b.dataset.u)?"#f5a623":"";});
 $("bookBtn").onclick=async()=>{ const r=await api("/api/lead",{name:$("bName").value,phone:$("bPhone").value,
  checkin:$("bIn").value,checkout:$("bOut").value,guests:$("bGuests").value,upsells:[...selectedUpsells],source:"chat"});
- $("bookResult").textContent=r.ok?`✅ ${r.confirmation} — $${r.lead.amount}`:"Error"; };
+ $("bookResult").innerHTML=r.ok?`✅ ${r.confirmation} — $${r.lead.amount}<br><a style="color:#f5a623" href="${r.guest_link}">Guest Link: ${location.origin}${r.guest_link}</a>`:"Error"; };
 $("smsBtn").onclick=async()=>{ const r=await api("/api/sms-sim",{phone:$("smsPhone").value,lang});
  $("phoneBox").classList.remove("hidden");
  $("smsThread").innerHTML=`<div class="sms">📞 Missed call · 11:47 PM</div><div class="sms">${r.sms}</div>`; };
@@ -183,19 +304,327 @@ async function loadDash(){ const r=await fetch("/api/admin/dashboard"); if(!r.ok
  $("loginCard").classList.add("hidden"); $("dash").classList.remove("hidden");
  $("hotelName").textContent=dashData.settings.hotel_name;
  const k=dashData.kpi;
- $("kpis").innerHTML=[["Conversations",k.conversations],["Leads",k.leads],["Booked direct",k.booked],
+ delete $("kpis").dataset.extra; $("kpis").innerHTML=[["Conversations",k.conversations],["Leads",k.leads],["Booked direct",k.booked],
   ["Recovered $","$"+k.recovered],["OTA commission saved","$"+k.ota_saved],["Upsell $","$"+k.upsell]]
-  .map(([n,v])=>`<div class="kpi"><small>${n}</small><b>${v}</b></div>`).join("");
+  .map(([n,v])=>`<div class="kpi"><small>${n}</small><b>${v}</b></div>`).join("");}
  $("leads").innerHTML=dashData.leads.map(l=>`<div class="lead"><b>${l.name}</b> · ${l.phone} · ${l.checkin} → ${l.checkout} · $${l.amount} · ${l.source} · <select data-lead="${l.id}">${["new","contacted","booked","lost"].map(s=>`<option ${s===l.status?"selected":""}>${s}</option>`).join("")}</select></div>`).join("");
  document.querySelectorAll("[data-lead]").forEach(s=>s.onchange=()=>api("/api/admin/lead-status",{id:s.dataset.lead,status:s.value}));
  $("convs").innerHTML=dashData.conversations.map(c=>`<div class="conv"><b>${c.channel}</b> <small>${c.lang} · ${new Date(c.created_at).toLocaleString()}</small>${c.messages.map(m=>`<div><small>${m.role}:</small> ${m.text}</div>`).join("")}</div>`).join("")||"<small>No conversations yet</small>";
  $("settingsForm").innerHTML=Object.entries(dashData.settings).map(([k,v])=>`<label>${k}<input data-set="${k}" value="${String(v).replaceAll('"','&quot;')}"></label>`).join("");
  const topics=["parking","checkin","latecheckout","beach","pets","breakfast","wifi","pool","directions","price","group"];
  $("kbForm").innerHTML=topics.map(t=>`<label>${t}<textarea data-kb="${t}" rows="2" placeholder="(built-in answer)">${dashData.knowledge[t]||""}</textarea></label>`).join("");
+ renderAdminModules(dashData);
+ // guest link in leads list
+ document.querySelectorAll("#leads .lead").forEach((el,i)=>{const l=dashData.leads[i];
+  if(l&&l.guest_link)el.innerHTML+=` · <a style="color:#f5a623" href="${l.guest_link}" target="_blank">Guest Link</a>`;});
 }
 $("saveSettings").onclick=async()=>{ const o={};document.querySelectorAll("[data-set]").forEach(i=>o[i.dataset.set]=i.value);
  await api("/api/admin/settings",o); loadDash(); };
 $("saveKb").onclick=async()=>{ for(const i of document.querySelectorAll("[data-kb]"))
  if(i.value.trim()) await api("/api/admin/knowledge",{topic:i.dataset.kb,answer:i.value}); loadDash(); };
-applyLang(); greet();
+/* Compact QR encoder: byte mode, EC level M, versions 1-6, fixed mask 0.
+   Returns array of rows (arrays of 0/1). No external API. */
+function qrMatrix(text){
+  const V=[
+    {ec:10,blocks:1,data:16,align:[],rem:0},
+    {ec:16,blocks:1,data:28,align:[6,18],rem:7},
+    {ec:26,blocks:1,data:44,align:[6,22],rem:7},
+    {ec:18,blocks:2,data:64,align:[6,26],rem:7},
+    {ec:24,blocks:2,data:86,align:[6,30],rem:7},
+    {ec:16,blocks:4,data:108,align:[6,34],rem:7}];
+  const bytes=[...new TextEncoder().encode(text)];
+  let ver=0; while(ver<6 && bytes.length>V[ver].data-2) ver++;
+  if(ver>=6) throw new Error("Text too long for QR v6-M");
+  const spec=V[ver], version=ver+1;
+  // bit stream
+  const bits=[];
+  const push=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>>i)&1);};
+  push(0b0100,4); push(bytes.length,8);
+  bytes.forEach(b=>push(b,8));
+  const cap=spec.data*8;
+  push(0,Math.min(4,cap-bits.length));
+  while(bits.length%8)bits.push(0);
+  const dataBytes=[];
+  for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];dataBytes.push(b);}
+  for(let pad=0;dataBytes.length<spec.data;pad++)dataBytes.push(pad%2?0x11:0xEC);
+  // GF(256)
+  const EXP=new Array(512),LOG=new Array(256);
+  for(let i=0,x=1;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11D;}
+  for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  function rsGen(n){let p=[1];for(let i=0;i<n;i++){const q=new Array(p.length+1).fill(0);
+    for(let j=0;j<p.length;j++){q[j]^=p[j];q[j+1]^=mul(p[j],EXP[i]);}p=q;}return p;}
+  function rsEc(data,n){const gen=rsGen(n);const res=new Array(n).fill(0);
+    for(const b of data){const f=b^res.shift();res.push(0);
+      for(let i=0;i<n;i++)res[i]^=mul(gen[i+1],f);}return res;}
+  // blocks: all equal size for V1-6 M
+  const perBlock=spec.data/spec.blocks, blocks=[], ecs=[];
+  for(let i=0;i<spec.blocks;i++){const blk=dataBytes.slice(i*perBlock,(i+1)*perBlock);
+    blocks.push(blk);ecs.push(rsEc(blk,spec.ec));}
+  const final=[];
+  for(let i=0;i<perBlock;i++)for(const b of blocks)final.push(b[i]);
+  for(let i=0;i<spec.ec;i++)for(const e of ecs)final.push(e[i]);
+  const finalBits=[];
+  final.forEach(b=>{for(let i=7;i>=0;i--)finalBits.push((b>>>i)&1);});
+  for(let i=0;i<spec.rem;i++)finalBits.push(0);
+  // matrix
+  const size=version*4+17;
+  const m=Array.from({length:size},()=>new Array(size).fill(null));
+  const set=(x,y,v)=>{if(x>=0&&x<size&&y>=0&&y<size)m[y][x]=v;};
+  function finder(x0,y0){for(let dy=-1;dy<8;dy++)for(let dx=-1;dx<8;dx++){
+    const x=x0+dx,y=y0+dy; if(x<0||x>=size||y<0||y>=size)continue;
+    const ring=(dx>=0&&dx<7&&(dy===0||dy===6))||(dy>=0&&dy<7&&(dx===0||dx===6));
+    const core=dx>=2&&dx<5&&dy>=2&&dy<5;
+    m[y][x]=(ring||core)?1:0;}}
+  finder(0,0);finder(size-7,0);finder(0,size-7);
+  for(let i=8;i<size-8;i++){m[6][i]=i%2?0:1;m[i][6]=i%2?0:1;}
+  for(const cy of spec.align)for(const cx of spec.align){
+    if(m[cy][cx]!==null)continue;
+    for(let dy=-2;dy<3;dy++)for(let dx=-2;dx<3;dx++)
+      m[cy+dy][cx+dx]=(Math.max(Math.abs(dx),Math.abs(dy))!==1)?1:0;}
+  // reserve format areas
+  for(let i=0;i<9;i++){if(m[8][i]===null)m[8][i]=0;if(m[i][8]===null)m[i][8]=0;}
+  for(let i=0;i<8;i++){if(m[8][size-1-i]===null)m[8][size-1-i]=0;if(m[size-1-i][8]===null)m[size-1-i][8]=0;}
+  m[size-8][8]=1; // dark module
+  // data placement, mask 0: (x+y)%2==0 flip
+  let bit=0, upward=true;
+  for(let col=size-1;col>0;col-=2){
+    if(col===6)col=5;
+    for(let i=0;i<size;i++){
+      const y=upward?size-1-i:i;
+      for(const x of [col,col-1]){
+        if(m[y][x]===null){
+          let v=bit<finalBits.length?finalBits[bit++]:0;
+          if((x+y)%2===0)v^=1;
+          m[y][x]=v;
+        }
+      }
+    }
+    upward=!upward;
+  }
+  // format info: EC level M = 00, mask 0
+  const fdata=(0b00<<3)|0;
+  let rem=fdata;
+  for(let i=0;i<10;i++)rem=(rem<<1)^(((rem>>>9)&1)*0x537);
+  const fbits=((fdata<<10)|(rem&0x3FF))^0x5412;
+  const fb=i=>(fbits>>>i)&1;
+  // first copy
+  const pos1=[[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+  pos1.forEach(([x,y],i)=>{m[y][x]=fb(i);});
+  // second copy
+  for(let i=0;i<8;i++)m[size-1-i][8]=fb(i);
+  for(let i=8;i<15;i++)m[8][size-15+i]=fb(i);
+  m[size-8][8]=1;
+  return m;
+}
+
+/* ===== Services / Guest Link / admin modules (EN/RU) ===== */
+const S={
+en:{services:"Services",checkinT:"Online check-in",upsellT:"Enhance your stay",compendiumT:"Hotel guide",
+ requestT:"Request service",pulseT:"How is your stay so far?",guestLinkT:"Guest Link — pre-arrival page",
+ guestLinkN:"Every booking gets a personal link: online check-in, upsells, hotel guide, service requests. Try the demo:",
+ demoBtn:"Open demo Guest Link",groupT:"Groups, weddings & military — instant estimate",
+ beachT:"Beach & pool ordering",parkingT:"Parking reservation",lostT:"Lost & Found",
+ name:"Name",phone:"Phone",requests:"Special requests",room:"Room",type:"Type",desc:"Description",
+ eventType:"Event type",checkin:"Check-in",checkout:"Checkout",roomsCount:"Rooms",guests:"Guests",
+ location:"Chair / room",date:"Date",plate:"License plate",vehicle:"Vehicle",nights:"Nights",
+ contact:"Contact",item:"Item",where:"Where last seen",qrNote:"QR for beach/pool ordering",
+ checkinBtn:"Check in online",upsellBtn:"Add selected",requestBtn:"Send request",
+ groupBtn:"Get instant estimate",beachBtn:"Place order",parkingBtn:"Reserve parking",lostBtn:"Report lost item",
+ comment:"Comment (optional)",sendReview:"Send feedback"},
+ru:{services:"Сервисы",checkinT:"Онлайн-заезд",upsellT:"Улучшите проживание",compendiumT:"Гид по отелю",
+ requestT:"Запросить сервис",pulseT:"Как проходит ваше проживание?",guestLinkT:"Guest Link — страница до заезда",
+ guestLinkN:"Каждая бронь получает персональную ссылку: онлайн-заезд, допродажи, гид по отелю, запросы сервиса. Попробуйте демо:",
+ demoBtn:"Открыть демо Guest Link",groupT:"Группы, свадьбы и военные — мгновенный расчёт",
+ beachT:"Заказ на пляже и у бассейна",parkingT:"Бронь парковки",lostT:"Бюро находок",
+ name:"Имя",phone:"Телефон",requests:"Особые пожелания",room:"Номер",type:"Тип",desc:"Описание",
+ eventType:"Тип события",checkin:"Заезд",checkout:"Выезд",roomsCount:"Номеров",guests:"Гости",
+ location:"Кресло / номер",date:"Дата",plate:"Госномер",vehicle:"Транспорт",nights:"Ночей",
+ contact:"Контакт",item:"Вещь",where:"Где видели",qrNote:"QR для заказа на пляже/у бассейна",
+ checkinBtn:"Заехать онлайн",upsellBtn:"Добавить выбранное",requestBtn:"Отправить запрос",
+ groupBtn:"Получить расчёт",beachBtn:"Сделать заказ",parkingBtn:"Забронировать парковку",lostBtn:"Сообщить о потере",
+ comment:"Комментарий (необязательно)",sendReview:"Отправить отзыв"}};
+const sT=()=>S[lang==="ru"?"ru":"en"];
+function applyServicesLang(){
+ const t=sT();
+ $("tabServices").textContent=t.services;
+ document.querySelectorAll("[data-s]").forEach(e=>{e.textContent=(t[e.dataset.s]||e.dataset.s)+" ";});
+ $("demoGuestBtn").textContent=t.demoBtn; $("groupBtn").textContent=t.groupBtn;
+ $("beachBtn").textContent=t.beachBtn; $("parkingBtn").textContent=t.parkingBtn;
+ $("lostBtn").textContent=t.lostBtn; $("gpCheckinBtn").textContent=t.checkinBtn;
+ $("gpUpsellBtn").textContent=t.upsellBtn; $("gpReqBtn").textContent=t.requestBtn;
+ renderReviewForm($("svcReview")); if(guestToken) renderReviewForm($("gpReview"),guestToken);
+}
+function esc(x){return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+/* --- review pulse form --- */
+function renderReviewForm(el,token){
+ if(!el) return; const t=sT(); let rating=0;
+ el.innerHTML=`<div class="stars">${[1,2,3,4,5].map(i=>`<button data-r="${i}">★</button>`).join("")}</div>
+  <div class="grid"><label>${t.name}<input class="rvName"></label><label>${t.room}<input class="rvRoom"></label></div>
+  <label>${t.comment}<textarea class="rvComment" rows="2"></textarea></label>
+  <p><button class="act rvBtn">${t.sendReview}</button></p><p class="rvOut"></p>`;
+ el.querySelectorAll(".stars button").forEach(b=>b.onclick=()=>{rating=+b.dataset.r;
+  el.querySelectorAll(".stars button").forEach(x=>x.classList.toggle("on",+x.dataset.r<=rating));});
+ el.querySelector(".rvBtn").onclick=async()=>{
+  if(!rating){el.querySelector(".rvOut").textContent="★ ?";return;}
+  const r=await api("/api/review",{token:token||"",rating,
+    name:el.querySelector(".rvName").value,room:el.querySelector(".rvRoom").value,
+    comment:el.querySelector(".rvComment").value});
+  el.querySelector(".rvOut").innerHTML=esc(r.message)+
+   `<br><a style="color:#f5a623" href="${r.review_links.google}" target="_blank">Google</a> · `+
+   `<a style="color:#f5a623" href="${r.review_links.tripadvisor}" target="_blank">TripAdvisor</a>`;};
+}
+/* --- beach menu + QR --- */
+let beachCart={};
+async function loadBeachMenu(){
+ const r=await fetch("/api/beach-menu").then(x=>x.json());
+ $("beachMenu").innerHTML=r.menu.map(m=>`<div class="lead" style="display:flex;justify-content:space-between;align-items:center">
+  <span>${esc(lang==="ru"?m.name_ru:m.name_en)} · $${m.price}</span>
+  <span><button class="act" data-dec="${m.key}" style="padding:4px 10px">−</button>
+  <b id="qty-${m.key}">0</b>
+  <button class="act" data-inc="${m.key}" style="padding:4px 10px">+</button></span></div>`).join("");
+ const upd=()=>Object.entries(beachCart).forEach(([k,v])=>{const e=$("qty-"+k);if(e)e.textContent=v;});
+ document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{beachCart[b.dataset.inc]=(beachCart[b.dataset.inc]||0)+1;upd();});
+ document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{beachCart[b.dataset.dec]=Math.max(0,(beachCart[b.dataset.dec]||0)-1);upd();});
+ drawQr($("beachQr"),location.origin+"/beach");
+}
+function drawQr(canvas,text){
+ try{ const m=qrMatrix(text),n=m.length,ctx=canvas.getContext("2d");
+  const scale=Math.floor(canvas.width/(n+8)),off=(canvas.width-scale*n)/2;
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#000";
+  m.forEach((row,y)=>row.forEach((v,x)=>{if(v)ctx.fillRect(off+x*scale,off+y*scale,scale,scale);}));
+ }catch(e){ canvas.style.display="none"; }
+}
+/* --- guest link page --- */
+let guestToken=null,guestData=null;
+async function loadGuestPage(token){
+ guestToken=token;
+ const r=await fetch("/api/guest/"+token).then(x=>x.json());
+ if(!r.ok){$("gpInfo").textContent="Link not found / Ссылка не найдена";return;}
+ guestData=r;
+ ["guest","services","sim","admin","roi"].forEach(s=>$(s).classList.add("hidden"));
+ $("guestpage").classList.remove("hidden");
+ $("hotelName").textContent=r.hotel;
+ $("gpTitle").textContent=(lang==="ru"?"Ваше проживание, ":"Your stay, ")+(r.lead?.name||"");
+ $("gpInfo").innerHTML=`${esc(r.lead?.room_type||"")} · ${esc(r.lead?.checkin||"")} → ${esc(r.lead?.checkout||"")} · $${esc(r.lead?.amount||"")}<br><small>${esc(r.address)} · ${esc(r.phone)}</small>`;
+ $("gpName").value=r.lead?.name||"";$("gpPhone").value=r.lead?.phone||"";
+ const chosen=new Set(r.session.upsells||[]);
+ $("gpUpsells").innerHTML=r.upsell_catalog.map(u=>`<label style="display:block;padding:8px 0">
+  <input type="checkbox" data-up="${u.key}" ${chosen.has(u.key)?"checked":""} style="width:auto">
+  ${esc(lang==="ru"?u.name_ru:u.name_en)} — <b>$${u.price}</b></label>`).join("");
+ $("gpTotal").textContent="Upsells total / Допродажи: $"+(r.session.total||0);
+ $("gpCompendium").innerHTML=Object.entries(r.compendium).map(([k,v])=>
+  `<div class="lead"><b>${esc(k)}</b>: ${esc(v)}</div>`).join("");
+ applyServicesLang();
+}
+$("gpCheckinBtn").onclick=async()=>{ if(!guestToken)return;
+ const r=await api(`/api/guest/${guestToken}/checkin`,{name:$("gpName").value,phone:$("gpPhone").value,
+  eta:$("gpEta").value,requests:$("gpReq").value});
+ $("gpCheckinOut").textContent=r.ok?"✅ Checked in — see you soon! / Заезд оформлен, до встречи!":"Error"; };
+$("gpUpsellBtn").onclick=async()=>{ if(!guestToken)return;
+ const items=[...document.querySelectorAll("[data-up]:checked")].map(i=>i.dataset.up);
+ const r=await api(`/api/guest/${guestToken}/upsell`,{items});
+ $("gpTotal").textContent="Upsells total / Допродажи: $"+r.total;
+ $("gpUpsellOut").innerHTML=r.payment_link
+  ?`<a style="color:#f5a623" href="${esc(r.payment_link)}" target="_blank">💳 Pay / Оплатить</a>`
+  :esc(r.payment_note||""); };
+$("gpReqBtn").onclick=async()=>{ if(!guestToken)return;
+ const r=await api(`/api/guest/${guestToken}/request`,{room:$("gpRoom").value,
+  type:$("gpReqType").value,description:$("gpReqDesc").value});
+ $("gpReqOut").textContent=r.ok?"✅ Request sent to our team / Запрос отправлен команде":"Error"; };
+/* --- services handlers --- */
+$("demoGuestBtn").onclick=async()=>{ const r=await api("/api/guest/demo",{});
+ $("demoGuestOut").innerHTML=`<a style="color:#f5a623" href="${r.guest_link}">${location.origin}${r.guest_link}</a>`; };
+$("groupBtn").onclick=async()=>{ const r=await api("/api/group-inquiry",{name:$("gName").value,
+ phone:$("gPhone").value,email:$("gEmail").value,event_type:$("gType").value,
+ checkin:$("gIn").value,checkout:$("gOut").value,rooms_count:$("gRooms").value,guests:$("gGuests").value});
+ $("groupOut").innerHTML=r.ok?`✅ ${esc(r.proposal)}`+(r.deposit_link
+  ?`<br><a style="color:#f5a623" href="${esc(r.deposit_link)}" target="_blank">💳 Deposit / Депозит</a>`:""):"Error"; };
+$("beachBtn").onclick=async()=>{ const items=Object.entries(beachCart).filter(([,q])=>q>0).map(([key,qty])=>({key,qty}));
+ const r=await api("/api/beach-order",{name:$("beachName").value,location:$("beachLoc").value,items});
+ $("beachOut").textContent=r.ok?`✅ Order $${r.order.total} — ETA ${r.eta_minutes} min / Заказ принят`:(r.error||"Error"); };
+$("parkingBtn").onclick=async()=>{ const r=await api("/api/parking",{name:$("pkName").value,
+ phone:$("pkPhone").value,date:$("pkDate").value,plate:$("pkPlate").value,
+ vehicle_type:$("pkType").value,nights:$("pkNights").value});
+ $("parkingOut").innerHTML=r.ok?`✅ Pass <b>${esc(r.pass.code)}</b> · $${r.pass.price} · ${esc(r.pass.plate)}`:"Error"; };
+$("lostBtn").onclick=async()=>{ const r=await api("/api/lost-found",{name:$("lfName").value,
+ contact:$("lfContact").value,item:$("lfItem").value,location:$("lfWhere").value,description:$("lfDesc").value});
+ $("lostOut").textContent=r.ok?"✅ Reported — we'll contact you if found / Сообщили, свяжемся, если найдётся":"Error"; };
+/* --- admin modules rendering (called from loadDash) --- */
+let inboxFilter="all";
+function statusSelect(kind,id,options,current){
+ return `<select data-status-kind="${kind}" data-status-id="${id}">`+
+  options.map(o=>`<option ${o===current?"selected":""}>${o}</option>`).join("")+"</select>"; }
+function renderAdminModules(d){
+ const k=d.kpi;
+ if(!$("kpis").dataset.extra){$("kpis").dataset.extra=1;$("kpis").innerHTML+=[["Unread inbox",k.unread],["Open tickets",k.open_tickets],
+  ["Review alerts",k.review_alerts],["Group pipeline",k.group_pipeline],
+  ["Beach revenue","$"+k.beach_revenue],["Parking revenue","$"+k.parking_revenue]]
+  .map(([n,v])=>`<div class="kpi"><small>${n}</small><b>${v}</b></div>`).join("");
+ $("unreadBadge").textContent=k.unread||"";
+ const filters=["all","lead","unanswered","chat","checkin","upsell","review","group","order","ticket","parking","lost_found","broadcast"];
+ $("inboxFilters").innerHTML=filters.map(f=>`<button data-filter="${f}" style="${f===inboxFilter?"background:#f5a623;color:#10233a":""}">${f}</button>`).join("");
+ document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{inboxFilter=b.dataset.filter;renderAdminModules(dashData);});
+ const items=d.activity.filter(a=>inboxFilter==="all"||a.kind===inboxFilter);
+ $("inbox").innerHTML=items.map(a=>`<div class="lead">${a.is_read?"":"<span class='badge red'>new</span> "}
+  <span class="badge grey">${esc(a.kind||"info")}</span> ${esc(a.text)}
+  <small>${new Date(a.created_at).toLocaleString()}</small>
+  ${a.is_read?"":`<button class="act" data-read="${a.id}" style="padding:2px 10px">✓</button>`}</div>`).join("")||"<small>Empty</small>";
+ document.querySelectorAll("[data-read]").forEach(b=>b.onclick=async()=>{await api("/api/admin/inbox-read",{id:b.dataset.read});loadDash();});
+ const ns=d.notify_status;
+ $("notifyStatus").innerHTML=ns.configured
+  ?`✅ Configured: ${[ns.telegram&&"Telegram",ns.webhook&&"webhook",ns.email&&"email"].filter(Boolean).join(", ")}`
+  :`⚠️ <b>Not configured</b> — events land in the inbox above, but no instant alert is sent. Add Telegram bot token + chat ID (or webhook / email) in Hotel settings below.`;
+ $("notifLog").innerHTML=d.notifications.slice(0,15).map(n=>`<div class="lead">
+  <span class="badge ${n.status==="sent"?"green":n.status==="failed"?"red":"grey"}">${esc(n.channel)}: ${esc(n.status)}</span>
+  ${esc(n.title)} <small>${new Date(n.created_at).toLocaleString()} ${esc(n.detail||"")}</small></div>`).join("")||"<small>No notifications yet</small>";
+ const roomBadge={clean:"green",inspected:"green",dirty:"red",occupied:"grey"};
+ $("roomsBoard").innerHTML=d.rooms_board.map(r=>`<div class="room"><b>${esc(r.room)}</b>
+  <div><small>${esc(r.room_type)}</small></div>
+  <span class="badge ${roomBadge[r.status]||"grey"}">${esc(r.status)}</span>
+  ${statusSelect("room",r.id,["clean","dirty","inspected","occupied"],r.status)}</div>`).join("");
+ $("tickets").innerHTML=d.tickets.map(t=>`<div class="lead"><b>Room ${esc(t.room||"—")}</b> · ${esc(t.type)} ·
+  <span class="badge ${t.priority==="high"?"red":"grey"}">${esc(t.priority)}</span> ${esc(t.description)}
+  ${t.assignee?`· 👤 ${esc(t.assignee)}`:""} ${t.photo_url?`· <a style="color:#f5a623" href="${esc(t.photo_url)}" target="_blank">photo</a>`:""}
+  <small>${esc(t.source)}</small> ${statusSelect("ticket",t.id,["open","in_progress","done"],t.status)}</div>`).join("")||"<small>No tickets</small>";
+ $("reviews").innerHTML=d.reviews.map(r=>`<div class="lead">${"★".repeat(r.rating)}${"☆".repeat(5-r.rating)}
+  <b>${esc(r.guest_name)}</b> room ${esc(r.room||"—")} <span class="badge ${r.status==="recovery"?"red":"grey"}">${esc(r.status)}</span>
+  <div>${esc(r.comment)}</div>
+  ${r.reply_draft?`<div><small>Reply draft:</small> ${esc(r.reply_draft)}</div>`:""}
+  <button class="act" data-reply="${r.id}" style="padding:4px 12px">AI reply draft</button>
+  ${statusSelect("review",r.id,["happy","recovery","resolved","published"],r.status)}</div>`).join("")||"<small>No reviews yet</small>";
+ document.querySelectorAll("[data-reply]").forEach(b=>b.onclick=async()=>{
+  await api("/api/admin/review-reply",{id:b.dataset.reply});loadDash();});
+ $("groups").innerHTML=d.groups.map(g=>`<div class="lead"><b>${esc(g.name)}</b> · ${esc(g.event_type)} ·
+  ${g.rooms_count} rooms · ${esc(g.checkin)} → ${esc(g.checkout)} · est. <b>$${g.estimate}</b> · ${esc(g.phone)} ${esc(g.email)}
+  ${statusSelect("group",g.id,["new","quoted","follow_up","won","lost"],g.status)}</div>`).join("")||"<small>No group inquiries</small>";
+ $("orders").innerHTML=d.orders.map(o=>`<div class="lead"><b>$${o.total}</b> · ${esc(o.guest_name)} · 📍 ${esc(o.location)}
+  · ${(o.items||[]).map(i=>i.qty+"× "+esc(i.name)).join(", ")}
+  ${statusSelect("order",o.id,["new","preparing","delivered","cancelled"],o.status)}</div>`).join("")||"<small>No orders</small>";
+ $("parkingList").innerHTML=d.parking.map(x=>`<div class="lead"><b>${esc(x.code)}</b> · ${esc(x.plate)} · ${esc(x.vehicle_type)}
+  · ${esc(x.date)} · ${x.nights} night(s) · $${x.price} · ${esc(x.guest_name)}
+  ${statusSelect("parking",x.id,["reserved","checked_in","completed","cancelled"],x.status)}</div>`).join("")||"<small>No parking passes</small>";
+ $("lostList").innerHTML=d.lost.map(x=>`<div class="lead"><b>${esc(x.item)}</b> · ${esc(x.description)} · 📍 ${esc(x.location)}
+  · ${esc(x.guest_name)} ${esc(x.contact)}
+  ${statusSelect("lost",x.id,["reported","found","returned","disposed"],x.status)}</div>`).join("")||"<small>Registry empty</small>";
+ $("broadcasts").innerHTML=d.broadcasts.map(b=>`<div class="lead">📣 <b>${esc(b.title)}</b> · ${esc(b.channel)} ·
+  ${b.recipients} recipients · ${esc(b.status)} <small>${new Date(b.created_at).toLocaleString()}</small></div>`).join("");
+ document.querySelectorAll("[data-status-kind]").forEach(sel=>sel.onchange=async()=>{
+  await api(`/api/admin/${sel.dataset.statusKind}-status`,{id:sel.dataset.statusId,status:sel.value});loadDash();});
+}
+$("inboxReadAll").onclick=async()=>{await api("/api/admin/inbox-read",{all:true});loadDash();};
+$("notifyTestBtn").onclick=async()=>{const r=await api("/api/admin/notify-test",{});
+ $("notifyTestOut").textContent=r.configured?JSON.stringify(r.results):"Not configured — logged as not_configured. Add a channel in settings.";loadDash();};
+$("ticketBtn").onclick=async()=>{await api("/api/admin/ticket",{room:$("tkRoom").value,type:$("tkType").value,
+ priority:$("tkPrio").value,assignee:$("tkAssignee").value,photo_url:$("tkPhoto").value,description:$("tkDesc").value});loadDash();};
+$("broadcastBtn").onclick=async()=>{const r=await api("/api/admin/broadcast",{title:$("bcTitle").value,
+ body:$("bcBody").value,channel:$("bcChannel").value});
+ $("broadcastOut").textContent=r.ok?`✅ Simulated broadcast logged (${r.broadcast.recipients} recipients). ${r.note}`:"Error";loadDash();};
+
+applyLang(); applyServicesLang(); loadBeachMenu();
+const guestPath=location.pathname.match(/^\/guest\/([a-f0-9]+)/);
+if(guestPath){ loadGuestPage(guestPath[1]); }
+else if(location.pathname==="/beach"||location.pathname==="/review"||location.pathname==="/groups"||location.pathname==="/parking"||location.pathname==="/lost-found"){
+ document.querySelector('[data-tab="services"]').click(); greet();
+} else greet();
 </script></body></html>

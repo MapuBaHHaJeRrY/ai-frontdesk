@@ -214,10 +214,33 @@ function detectIntent(text){
 const DEFAULT_SETTINGS = {
   hotel_name:"Seabreeze Inn, Virginia Beach", rooms:"46",
   direct_price:"189", ota_price:"214", parking_price:"15",
-  phone:"+1 (757) 555-0146", address:"21st Street, Virginia Beach Oceanfront"
+  phone:"+1 (757) 555-0146", address:"21st Street, Virginia Beach Oceanfront",
+  group_rate:"149", venue_fee:"350",
+  notify_webhook_url:"", telegram_bot_token:"", telegram_chat_id:"",
+  notify_email:"", resend_api_key:"",
+  review_google_url:"https://www.google.com/maps/search/?api=1&query=Seabreeze+Inn+Virginia+Beach",
+  review_tripadvisor_url:"https://www.tripadvisor.com/Search?q=Seabreeze+Inn+Virginia+Beach",
+  stripe_payment_link:""
 };
+const SECRET_SETTINGS = ["telegram_bot_token","resend_api_key"];
 let pool = null, dbMode = "memory";
-const mem = { users:[], sessions:[], conversations:[], messages:[], leads:[], settings:{...DEFAULT_SETTINGS}, knowledge:{}, activity:[] };
+const mem = { users:[], sessions:[], conversations:[], messages:[], leads:[], settings:{...DEFAULT_SETTINGS}, knowledge:{}, activity:[],
+  notifications:[], guest_sessions:[], reviews:[], ops_tickets:[], rooms_board:[], group_inquiries:[],
+  beach_orders:[], parking_passes:[], lost_found:[], broadcasts:[] };
+/* Generic collections: table -> columns (id + created_at handled separately) */
+const COLLECTIONS = {
+  notifications:["type","title","body","channel","status","detail"],
+  guest_sessions:["token","lead_id","checkin_data","upsells","total","status"],
+  reviews:["lead_id","guest_name","room","rating","comment","status","reply_draft"],
+  ops_tickets:["room","type","priority","status","assignee","photo_url","description","source"],
+  rooms_board:["room","room_type","status"],
+  group_inquiries:["name","phone","email","event_type","checkin","checkout","rooms_count","guests","estimate","status"],
+  beach_orders:["guest_name","location","items","total","status"],
+  parking_passes:["guest_name","phone","date","plate","vehicle_type","nights","price","code","status"],
+  lost_found:["guest_name","contact","item","description","location","status"],
+  broadcasts:["title","body","channel","recipients","status"]
+};
+const JSON_COLS = new Set(["checkin_data","upsells","items"]);
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 function hashPass(p){ const salt=crypto.randomBytes(16).toString("hex");
@@ -242,7 +265,22 @@ async function initDb(){
   await q(`CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT)`);
   await q(`CREATE TABLE IF NOT EXISTS knowledge(topic TEXT PRIMARY KEY, answer_en TEXT)`);
   await q(`CREATE TABLE IF NOT EXISTS activity(id TEXT PRIMARY KEY, text TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
-  for (const t of ["users","sessions","conversations","messages","leads","settings","knowledge","activity"])
+  await q(`ALTER TABLE activity ADD COLUMN IF NOT EXISTS kind TEXT DEFAULT 'info'`);
+  await q(`ALTER TABLE activity ADD COLUMN IF NOT EXISTS ref_id TEXT`);
+  await q(`ALTER TABLE activity ADD COLUMN IF NOT EXISTS is_read BOOLEAN DEFAULT false`);
+  await q(`CREATE TABLE IF NOT EXISTS notifications(id TEXT PRIMARY KEY, type TEXT, title TEXT, body TEXT, channel TEXT, status TEXT, detail TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+  await q(`CREATE TABLE IF NOT EXISTS guest_sessions(id TEXT PRIMARY KEY, token TEXT UNIQUE, lead_id TEXT, checkin_data JSONB DEFAULT '{}', upsells JSONB DEFAULT '[]', total NUMERIC DEFAULT 0, status TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+  await q(`CREATE TABLE IF NOT EXISTS reviews(id TEXT PRIMARY KEY, lead_id TEXT, guest_name TEXT, room TEXT, rating INT, comment TEXT, status TEXT, reply_draft TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+  await q(`CREATE TABLE IF NOT EXISTS ops_tickets(id TEXT PRIMARY KEY, room TEXT, type TEXT, priority TEXT, status TEXT, assignee TEXT, photo_url TEXT, description TEXT, source TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+  await q(`CREATE TABLE IF NOT EXISTS rooms_board(id TEXT PRIMARY KEY, room TEXT UNIQUE, room_type TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+  await q(`CREATE TABLE IF NOT EXISTS group_inquiries(id TEXT PRIMARY KEY, name TEXT, phone TEXT, email TEXT, event_type TEXT, checkin TEXT, checkout TEXT, rooms_count INT, guests INT, estimate NUMERIC, status TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+  await q(`CREATE TABLE IF NOT EXISTS beach_orders(id TEXT PRIMARY KEY, guest_name TEXT, location TEXT, items JSONB DEFAULT '[]', total NUMERIC, status TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+  await q(`CREATE TABLE IF NOT EXISTS parking_passes(id TEXT PRIMARY KEY, guest_name TEXT, phone TEXT, date TEXT, plate TEXT, vehicle_type TEXT, nights INT, price NUMERIC, code TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+  await q(`CREATE TABLE IF NOT EXISTS lost_found(id TEXT PRIMARY KEY, guest_name TEXT, contact TEXT, item TEXT, description TEXT, location TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+  await q(`CREATE TABLE IF NOT EXISTS broadcasts(id TEXT PRIMARY KEY, title TEXT, body TEXT, channel TEXT, recipients INT, status TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+  for (const t of ["users","sessions","conversations","messages","leads","settings","knowledge","activity",
+    "notifications","guest_sessions","reviews","ops_tickets","rooms_board","group_inquiries",
+    "beach_orders","parking_passes","lost_found","broadcasts"])
     await q(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`);
   dbMode = "postgresql";
   const u = await q(`SELECT id FROM users WHERE username='admin'`);
@@ -251,6 +289,28 @@ async function initDb(){
     await q(`INSERT INTO settings VALUES($1,$2) ON CONFLICT(key) DO NOTHING`,[k,v]);
   const lc = await q(`SELECT count(*)::int c FROM leads`);
   if (!lc.rows[0].c) for (const l of demoLeads()) await insertLead(l);
+  await seedCollections();
+}
+function demoRooms(){ return [["101","Oceanfront King","occupied"],["102","Oceanfront King","clean"],["103","Partial Ocean View","dirty"],
+  ["104","Family Suite","inspected"],["105","Oceanfront King","clean"],["106","Partial Ocean View","occupied"],
+  ["201","Oceanfront King","dirty"],["202","Family Suite","clean"],["203","Oceanfront King","occupied"],
+  ["204","Partial Ocean View","inspected"],["205","Oceanfront King","clean"],["206","Family Suite","dirty"]]
+  .map(([room,room_type,status])=>({room,room_type,status})); }
+function demoTickets(){ return [
+  {room:"103",type:"housekeeping",priority:"high",status:"open",assignee:"Maria",photo_url:"",description:"Checkout clean, guest arriving 3 PM / Уборка после выезда",source:"ops-board"},
+  {room:"201",type:"maintenance",priority:"medium",status:"in_progress",assignee:"Alex",photo_url:"",description:"AC filter check / Проверить фильтр кондиционера",source:"guest-link"},
+  {room:"106",type:"housekeeping",priority:"low",status:"open",assignee:"",photo_url:"",description:"Extra towels requested / Нужны дополнительные полотенца",source:"guest-link"}]; }
+async function seedCollections(){
+  if (!(await listRows("rooms_board",1)).length)
+    for (const r of demoRooms()) await insertRow("rooms_board",r);
+  if (!(await listRows("ops_tickets",1)).length)
+    for (const t of demoTickets()) await insertRow("ops_tickets",t);
+  if (!(await listRows("reviews",1)).length){
+    await insertRow("reviews",{lead_id:"",guest_name:"Sarah M.",room:"101",rating:5,comment:"Clean, quiet, steps from the beach.",status:"published",reply_draft:""});
+    await insertRow("reviews",{lead_id:"",guest_name:"Tom H.",room:"203",rating:3,comment:"Room was fine, hallway noisy at night.",status:"recovery",reply_draft:""});
+  }
+  if (!(await listRows("lost_found",1)).length)
+    await insertRow("lost_found",{guest_name:"",contact:"",item:"Blue beach umbrella",description:"Left by the pool, striped",location:"Pool deck",status:"found"});
 }
 function demoLeads(){ return [
   {name:"Sarah M.",phone:"+1 757 555 0119",checkin:"2026-12-26",checkout:"2026-12-28",guests:2,room_type:"Oceanfront King",amount:378,status:"booked",source:"chat",upsells:["parking"]},
@@ -261,7 +321,36 @@ function demoLeads(){ return [
 function seedMemory(){
   mem.users.push({id:uid(),username:"admin",pass_hash:hashPass(ADMIN_PASSWORD),role:"admin"});
   mem.leads = demoLeads().map(l=>({id:uid(),created_at:now(),...l}));
-  mem.activity.push({id:uid(),text:"Demo data seeded (memory mode)",created_at:now()});
+  mem.activity.push({id:uid(),text:"Demo data seeded (memory mode)",kind:"info",ref_id:"",is_read:false,created_at:now()});
+  // seedCollections is async but memory inserts are synchronous in effect
+  seedCollections().catch(e=>console.error("seed:",e.message));
+}
+/* ---- generic collection storage (memory + PostgreSQL) ---- */
+async function insertRow(table,row){
+  const cols=COLLECTIONS[table]; if(!cols) throw new Error("Unknown table "+table);
+  const rec={id:uid(),created_at:now()};
+  for (const c of cols) rec[c]=row[c]!==undefined?row[c]:(JSON_COLS.has(c)?(c==="checkin_data"?{}:[]):"");
+  if (dbMode==="memory"){ mem[table].unshift(rec); return rec; }
+  const vals=cols.map(c=>JSON_COLS.has(c)?JSON.stringify(rec[c]):rec[c]);
+  await q(`INSERT INTO ${table}(id,${cols.join(",")}) VALUES($1,${cols.map((_,i)=>"$"+(i+2)).join(",")})`,[rec.id,...vals]);
+  return rec;
+}
+async function listRows(table,limit=200){
+  if (dbMode==="memory") return mem[table].slice(0,limit);
+  const r=await q(`SELECT * FROM ${table} ORDER BY created_at DESC LIMIT $1`,[limit]); return r.rows;
+}
+async function findRow(table,key,value){
+  if (dbMode==="memory") return mem[table].find(r=>String(r[key])===String(value))||null;
+  const r=await q(`SELECT * FROM ${table} WHERE ${key}=$1 LIMIT 1`,[value]); return r.rows[0]||null;
+}
+async function updateRow(table,id,patch){
+  const cols=COLLECTIONS[table].filter(c=>patch[c]!==undefined);
+  if (!cols.length) return null;
+  if (dbMode==="memory"){ const r=mem[table].find(x=>x.id===id); if(r) Object.assign(r,patch); return r||null; }
+  const sets=cols.map((c,i)=>`${c}=$${i+2}`).join(",");
+  const vals=cols.map(c=>JSON_COLS.has(c)?JSON.stringify(patch[c]):patch[c]);
+  const r=await q(`UPDATE ${table} SET ${sets} WHERE id=$1 RETURNING *`,[id,...vals]);
+  return r.rows[0]||null;
 }
 async function getSettings(){
   if (dbMode==="memory") return {...mem.settings};
@@ -314,10 +403,72 @@ async function listConversations(){
   const ms=await q(`SELECT * FROM messages ORDER BY created_at ASC LIMIT 1000`);
   return cs.rows.map(c=>({...c,messages:ms.rows.filter(m=>m.conversation_id===c.id)}));
 }
-async function logActivity(text){
-  if (dbMode==="memory") mem.activity.unshift({id:uid(),text,created_at:now()});
-  else await q(`INSERT INTO activity VALUES($1,$2)`,[uid(),text]);
+async function logActivity(text,kind="info",ref_id=""){
+  if (dbMode==="memory") mem.activity.unshift({id:uid(),text,kind,ref_id,is_read:false,created_at:now()});
+  else await q(`INSERT INTO activity(id,text,kind,ref_id) VALUES($1,$2,$3,$4)`,[uid(),text,kind,ref_id]);
 }
+async function listActivity(limit=100){
+  if (dbMode==="memory") return mem.activity.slice(0,limit);
+  const r=await q(`SELECT * FROM activity ORDER BY created_at DESC LIMIT $1`,[limit]); return r.rows;
+}
+
+/* ---------------- owner notifications ----------------
+   Channels: generic webhook, Telegram bot, email via Resend-style API.
+   Config: admin settings (DB) with env fallbacks. Never crashes the app;
+   every attempt is written to the notifications log. */
+async function notifyConfig(){
+  const s=await getSettings();
+  return {
+    webhook: s.notify_webhook_url || process.env.NOTIFY_WEBHOOK_URL || "",
+    tgToken: s.telegram_bot_token || process.env.TELEGRAM_BOT_TOKEN || "",
+    tgChat:  s.telegram_chat_id  || process.env.TELEGRAM_CHAT_ID  || "",
+    email:   s.notify_email      || process.env.NOTIFY_EMAIL      || "",
+    resendKey: s.resend_api_key  || process.env.RESEND_API_KEY    || "",
+    hotel: s.hotel_name
+  };
+}
+async function fetchTimeout(url,opts,ms=6000){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),ms);
+  try{ return await fetch(url,{...opts,signal:ctl.signal}); } finally{ clearTimeout(t); }
+}
+async function notify(type,title,body){
+  const cfg=await notifyConfig().catch(()=>({}));
+  const channels=[];
+  if (cfg.webhook) channels.push(["webhook",async()=>{
+    const r=await fetchTimeout(cfg.webhook,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({type,title,body,hotel:cfg.hotel,ts:now()})});
+    if(!r.ok) throw new Error("HTTP "+r.status); }]);
+  if (cfg.tgToken && cfg.tgChat) channels.push(["telegram",async()=>{
+    const r=await fetchTimeout(`https://api.telegram.org/bot${cfg.tgToken}/sendMessage`,
+      {method:"POST",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({chat_id:cfg.tgChat,text:`🏨 ${cfg.hotel}\n${title}\n${body}`})});
+    if(!r.ok) throw new Error("HTTP "+r.status); }]);
+  if (cfg.email && cfg.resendKey) channels.push(["email",async()=>{
+    const r=await fetchTimeout("https://api.resend.com/emails",
+      {method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${cfg.resendKey}`},
+       body:JSON.stringify({from:"AI Front Desk <onboarding@resend.dev>",to:[cfg.email],
+         subject:`[${cfg.hotel}] ${title}`,text:body})});
+    if(!r.ok) throw new Error("HTTP "+r.status); }]);
+  if (!channels.length){
+    const detail = cfg.email && !cfg.resendKey
+      ? "Email set but no Resend API key; no webhook/Telegram configured"
+      : "No channel configured (webhook / Telegram / email) — event is in the dashboard inbox";
+    await insertRow("notifications",{type,title,body,channel:"none",status:"not_configured",detail}).catch(()=>{});
+    return {configured:false};
+  }
+  const results=[];
+  for (const [channel,fn] of channels){
+    try{ await fn();
+      await insertRow("notifications",{type,title,body,channel,status:"sent",detail:""});
+      results.push({channel,status:"sent"});
+    }catch(e){
+      await insertRow("notifications",{type,title,body,channel,status:"failed",detail:String(e.message||e).slice(0,200)}).catch(()=>{});
+      results.push({channel,status:"failed"});
+    }
+  }
+  return {configured:true,results};
+}
+const notifyAsync=(type,title,body)=>{ notify(type,title,body).catch(e=>console.error("notify:",e.message)); };
 
 /* ---------------- chat brain ---------------- */
 async function answerFor(text,lang){
@@ -327,6 +478,42 @@ async function answerFor(text,lang){
   const reply = tpl.replaceAll("{hotel}",s.hotel_name).replaceAll("{direct}",s.direct_price)
     .replaceAll("{ota}",s.ota_price).replaceAll("{parking}",s.parking_price);
   return { topic, reply, settings:s };
+}
+
+/* ---------------- guest link / catalogs ---------------- */
+const GUEST_UPSELLS=[
+  {key:"early-checkin",name_en:"Early check-in (12 PM)",name_ru:"Ранний заезд (12:00)",price:35},
+  {key:"late-checkout",name_en:"Late checkout (1 PM)",name_ru:"Поздний выезд (13:00)",price:35},
+  {key:"upgrade",name_en:"Room upgrade to Oceanfront King",name_ru:"Апгрейд до Oceanfront King",price:40},
+  {key:"parking",name_en:"Reserved parking spot",name_ru:"Забронированное место парковки",price:15},
+  {key:"beach-bundle",name_en:"Beach bundle: 2 chairs + umbrella + cooler",name_ru:"Пляжный пакет: 2 кресла + зонт + холодильник",price:25},
+  {key:"breakfast-plus",name_en:"Hot breakfast upgrade",name_ru:"Горячий завтрак (апгрейд)",price:12}];
+const BEACH_MENU=[
+  {key:"burger",name_en:"Boardwalk Burger",name_ru:"Бургер Boardwalk",price:16,cat:"food"},
+  {key:"crabcake",name_en:"Crab Cake Sandwich",name_ru:"Сэндвич с крабовым кейком",price:19,cat:"food"},
+  {key:"salad",name_en:"Caesar Salad",name_ru:"Салат Цезарь",price:13,cat:"food"},
+  {key:"lemonade",name_en:"Fresh Lemonade",name_ru:"Свежий лимонад",price:7,cat:"drink"},
+  {key:"coffee",name_en:"Iced Coffee",name_ru:"Айс-кофе",price:6,cat:"drink"},
+  {key:"chair",name_en:"Beach chair rental (day)",name_ru:"Аренда пляжного кресла (день)",price:15,cat:"rental"},
+  {key:"umbrella",name_en:"Umbrella rental (day)",name_ru:"Аренда зонта (день)",price:20,cat:"rental"},
+  {key:"bike",name_en:"Bike rental (day)",name_ru:"Аренда велосипеда (день)",price:25,cat:"rental"}];
+const PARKING_TYPES={standard:15,"second-car":25,oversized:35,"boat-trailer":45};
+async function ensureGuestLink(lead){
+  let gs=await findRow("guest_sessions","lead_id",lead.id);
+  if (!gs) gs=await insertRow("guest_sessions",
+    {token:crypto.randomBytes(12).toString("hex"),lead_id:lead.id,checkin_data:{},upsells:[],total:0,status:"invited"});
+  return gs;
+}
+async function leadById(id){
+  if (dbMode==="memory") return mem.leads.find(l=>l.id===id)||null;
+  const r=await q(`SELECT * FROM leads WHERE id=$1`,[id]); return r.rows[0]||null;
+}
+function reviewReplyDraft(rv,hotel){
+  const name=(rv.guest_name||"Guest").split(" ")[0];
+  if (rv.rating>=4) return `Dear ${name}, thank you for the ${rv.rating}-star review! We're glad you enjoyed your stay at ${hotel}. `+
+    `We'd love to welcome you back — book direct next time for our best rate and free parking. Warm regards, the ${hotel} team.`;
+  return `Dear ${name}, thank you for your honest feedback, and I'm sorry your stay fell short. `+
+    `We've shared your comments with our team and are addressing them right away. Please contact us directly so we can make it right on your next visit. — Manager, ${hotel}`;
 }
 
 /* ---------------- http ---------------- */
@@ -357,7 +544,12 @@ const server=http.createServer(async(req,res)=>{
       await addMessage(cid,"guest",String(b.message||""));
       const {topic,reply}=await answerFor(b.message,lang);
       await addMessage(cid,"ai",reply);
-      await logActivity(`Chat (${lang}) topic=${topic}`);
+      await logActivity(`Chat (${lang}) topic=${topic}`,"chat",cid);
+      if (topic==="fallback"){
+        await logActivity(`❓ Unanswered guest question (${lang}): ${String(b.message||"").slice(0,120)}`,"unanswered",cid);
+        notifyAsync("unanswered_question","❓ Guest question needs a human",
+          `Lang: ${lang}\nQuestion: ${String(b.message||"").slice(0,300)}\nOpen the owner dashboard inbox to reply.`);
+      }
       return send(res,200,{conversation_id:cid,topic,reply,lang,
         booking_intent:["price","group"].includes(topic),
         upsells: topic==="price" ? ["parking","late-checkout","bike-rental"] : []});
@@ -371,8 +563,12 @@ const server=http.createServer(async(req,res)=>{
         checkin:b.checkin||"",checkout:b.checkout||"",guests:Number(b.guests)||2,
         room_type:b.room_type||"Oceanfront King",amount,status:"booked",
         source:b.source||"chat",upsells});
-      await logActivity(`Direct booking recovered: ${lead.name} $${amount} via ${lead.source}`);
-      return send(res,200,{ok:true,lead,confirmation:`FD-${lead.id.slice(0,6).toUpperCase()}`});
+      const gs=await ensureGuestLink(lead);
+      await logActivity(`💰 Direct booking: ${lead.name} $${amount} via ${lead.source} (${lead.checkin} → ${lead.checkout})`,"lead",lead.id);
+      notifyAsync("new_booking","💰 New direct booking",
+        `${lead.name} · ${lead.phone}\n${lead.checkin} → ${lead.checkout} · ${lead.guests} guests · $${amount}\nSource: ${lead.source}. Guest Link sent to guest.`);
+      return send(res,200,{ok:true,lead,confirmation:`FD-${lead.id.slice(0,6).toUpperCase()}`,
+        guest_link:`/guest/${gs.token}`});
     }
     if (p==="/api/sms-sim" && req.method==="POST"){ /* simulation, no real SMS */
       const b=await readBody(req); const lang=normLang(b.lang);
@@ -394,6 +590,139 @@ const server=http.createServer(async(req,res)=>{
       const sms=SMS_T[lang]||SMS_T.en;
       await addMessage(c.id,"ai",sms);
       return send(res,200,{ok:true,simulation:true,conversation_id:c.id,sms});
+    }
+    /* ---- Guest Link (pre-arrival page) ---- */
+    if (p==="/api/guest/demo" && req.method==="POST"){
+      const s=await getSettings();
+      const lead=await insertLead({name:"Demo Guest",phone:"+1 757 555 0100",
+        checkin:new Date(Date.now()+864e5).toISOString().slice(0,10),
+        checkout:new Date(Date.now()+3*864e5).toISOString().slice(0,10),
+        guests:2,room_type:"Oceanfront King",amount:2*Number(s.direct_price),
+        status:"booked",source:"guest-link-demo",upsells:[]});
+      const gs=await ensureGuestLink(lead);
+      return send(res,200,{ok:true,guest_link:`/guest/${gs.token}`,token:gs.token});
+    }
+    const guestMatch=p.match(/^\/api\/guest\/([a-f0-9]{16,})(\/(checkin|upsell|request))?$/);
+    if (guestMatch){
+      const gs=await findRow("guest_sessions","token",guestMatch[1]);
+      if (!gs) return send(res,404,{error:"Guest link not found"});
+      const lead=await leadById(gs.lead_id); const s=await getSettings();
+      if (req.method==="GET" && !guestMatch[3])
+        return send(res,200,{ok:true,lead,session:gs,hotel:s.hotel_name,address:s.address,phone:s.phone,
+          upsell_catalog:GUEST_UPSELLS,
+          compendium:{wifi:"Network: SeabreezeGuest · password on the room card / check-in SMS",
+            breakfast:"7:00–10:00 AM, lobby lounge (included)",
+            pool:"Outdoor pool 9 AM–9 PM in season (May–Sep)",
+            beach:"Boardwalk 2-minute walk; free chairs & umbrellas at the front desk",
+            parking:`On-site $${s.parking_price}/night, EV charging at the front lot`,
+            local:"Rudee Inlet fishing & dolphin tours 5 min · Virginia Aquarium 10 min · First Landing State Park 15 min"},
+          payment_link:s.stripe_payment_link||""});
+      const b=await readBody(req);
+      if (guestMatch[3]==="checkin"){
+        const data={name:String(b.name||lead?.name||""),phone:String(b.phone||lead?.phone||""),
+          eta:String(b.eta||""),guests:Number(b.guests)||lead?.guests||2,requests:String(b.requests||"")};
+        const upd=await updateRow("guest_sessions",gs.id,{checkin_data:data,status:"checked_in"});
+        await logActivity(`✅ Online check-in: ${data.name} (ETA ${data.eta||"—"})`,"checkin",gs.id);
+        notifyAsync("checkin","✅ Guest checked in online",`${data.name} · ETA ${data.eta||"—"} · ${data.requests||"no special requests"}`);
+        return send(res,200,{ok:true,session:upd});
+      }
+      if (guestMatch[3]==="upsell"){
+        const keys=Array.isArray(b.items)?b.items:[];
+        const chosen=GUEST_UPSELLS.filter(u=>keys.includes(u.key));
+        const prev=Array.isArray(gs.upsells)?gs.upsells:[];
+        const merged=[...new Set([...prev,...chosen.map(u=>u.key)])];
+        const total=GUEST_UPSELLS.filter(u=>merged.includes(u.key)).reduce((a,u)=>a+u.price,0);
+        const upd=await updateRow("guest_sessions",gs.id,{upsells:merged,total});
+        if (chosen.length){
+          await logActivity(`🛎 Guest Link upsell: ${lead?.name||"Guest"} +$${chosen.reduce((a,u)=>a+u.price,0)} (${chosen.map(u=>u.key).join(", ")})`,"upsell",gs.id);
+          notifyAsync("upsell","🛎 Guest Link upsell sold",
+            `${lead?.name||"Guest"} added: ${chosen.map(u=>u.name_en).join(", ")} (+$${chosen.reduce((a,u)=>a+u.price,0)})`);
+        }
+        return send(res,200,{ok:true,session:upd,total,
+          payment_link:s.stripe_payment_link||"",
+          payment_note:s.stripe_payment_link?"Pay securely via the payment link.":"Demo: connect a Stripe Payment Link in settings to collect payment."});
+      }
+      if (guestMatch[3]==="request"){
+        const type=["housekeeping","maintenance","towels","other"].includes(b.type)?b.type:"other";
+        const ticket=await insertRow("ops_tickets",{room:String(b.room||""),type:type==="towels"?"housekeeping":type,
+          priority:b.priority==="high"?"high":"medium",status:"open",assignee:"",photo_url:String(b.photo_url||""),
+          description:String(b.description||type),source:"guest-link"});
+        await logActivity(`🧹 Guest request (${type}) room ${b.room||"—"}: ${String(b.description||"").slice(0,100)}`,"ticket",ticket.id);
+        notifyAsync("ops_ticket","🧹 New guest request",`${type} · room ${b.room||"—"}\n${String(b.description||"").slice(0,200)}`);
+        return send(res,200,{ok:true,ticket});
+      }
+    }
+    /* ---- Review Rescue pulse ---- */
+    if (p==="/api/review" && req.method==="POST"){
+      const b=await readBody(req); const s=await getSettings();
+      const rating=Math.min(5,Math.max(1,Number(b.rating)||5));
+      let leadId="";
+      if (b.token){ const gs=await findRow("guest_sessions","token",String(b.token)); if(gs) leadId=gs.lead_id; }
+      const rv=await insertRow("reviews",{lead_id:leadId,guest_name:String(b.name||"Guest"),
+        room:String(b.room||""),rating,comment:String(b.comment||""),
+        status:rating<=3?"recovery":"happy",reply_draft:""});
+      await logActivity(`${rating<=3?"🚨":"⭐"} Mid-stay pulse ${rating}/5 from ${rv.guest_name} (room ${rv.room||"—"})`,"review",rv.id);
+      if (rating<=3) notifyAsync("review_alert","🚨 Unhappy guest — act before checkout",
+        `${rv.guest_name} · room ${rv.room||"—"} · ${rating}/5\n"${rv.comment.slice(0,250)}"\nRecovery ticket created in the dashboard.`);
+      return send(res,200,{ok:true,review:rv,
+        review_links:{google:s.review_google_url,tripadvisor:s.review_tripadvisor_url},
+        message:rating<=3?"Thank you — our manager has been alerted and will make it right today."
+          :"Thank you! If you have a moment, a public review helps our family hotel a lot."});
+    }
+    /* ---- Group / wedding / military autopilot ---- */
+    if (p==="/api/group-inquiry" && req.method==="POST"){
+      const b=await readBody(req); const s=await getSettings();
+      const nights=Math.max(1,Math.round((new Date(b.checkout)-new Date(b.checkin))/864e5)||1);
+      const roomsCount=Math.max(1,Number(b.rooms_count)||5);
+      const estimate=roomsCount*nights*Number(s.group_rate)+Number(s.venue_fee||0);
+      const gi=await insertRow("group_inquiries",{name:String(b.name||""),phone:String(b.phone||""),
+        email:String(b.email||""),event_type:String(b.event_type||"group"),
+        checkin:b.checkin||"",checkout:b.checkout||"",rooms_count:roomsCount,
+        guests:Number(b.guests)||roomsCount*2,estimate,status:"new"});
+      await logActivity(`🎉 Group inquiry: ${gi.event_type}, ${roomsCount} rooms × ${nights} nights, est. $${estimate}`,"group",gi.id);
+      notifyAsync("group_inquiry","🎉 New group/wedding inquiry",
+        `${gi.name} · ${gi.phone} · ${gi.email}\n${gi.event_type}: ${roomsCount} rooms, ${gi.checkin} → ${gi.checkout}\nInstant estimate sent: $${estimate}`);
+      return send(res,200,{ok:true,inquiry:gi,nights,group_rate:Number(s.group_rate),venue_fee:Number(s.venue_fee||0),
+        deposit_link:s.stripe_payment_link||"",
+        proposal:`${s.hotel_name} — ${gi.event_type} proposal: ${roomsCount} rooms × ${nights} night(s) at $${s.group_rate} group rate + $${s.venue_fee} venue fee = $${estimate}. Includes breakfast, parking for group leader, one invoice. Hold valid 7 days.`});
+    }
+    /* ---- Beach / pool QR ordering ---- */
+    if (p==="/api/beach-menu") return send(res,200,{ok:true,menu:BEACH_MENU});
+    if (p==="/api/beach-order" && req.method==="POST"){
+      const b=await readBody(req);
+      const items=(Array.isArray(b.items)?b.items:[]).map(i=>{
+        const m=BEACH_MENU.find(x=>x.key===i.key); if(!m) return null;
+        return {key:m.key,name:m.name_en,price:m.price,qty:Math.max(1,Number(i.qty)||1)};}).filter(Boolean);
+      if (!items.length) return send(res,400,{error:"Empty order"});
+      const total=items.reduce((a,i)=>a+i.price*i.qty,0);
+      const order=await insertRow("beach_orders",{guest_name:String(b.name||"Guest"),
+        location:String(b.location||""),items,total,status:"new"});
+      await logActivity(`🏖 Beach/pool order $${total} → ${order.location||"—"} (${items.map(i=>i.qty+"× "+i.name).join(", ")})`,"order",order.id);
+      notifyAsync("beach_order","🏖 New beach/pool order",
+        `${order.guest_name} · ${order.location}\n${items.map(i=>`${i.qty}× ${i.name}`).join("\n")}\nTotal $${total}`);
+      return send(res,200,{ok:true,order,eta_minutes:15});
+    }
+    /* ---- Parking reservation ---- */
+    if (p==="/api/parking" && req.method==="POST"){
+      const b=await readBody(req); const s=await getSettings();
+      const type=PARKING_TYPES[b.vehicle_type]!==undefined?b.vehicle_type:"standard";
+      const nights=Math.max(1,Number(b.nights)||1);
+      const price=(type==="standard"?Number(s.parking_price):PARKING_TYPES[type])*nights;
+      const code="PARK-"+crypto.randomBytes(3).toString("hex").toUpperCase();
+      const pass=await insertRow("parking_passes",{guest_name:String(b.name||"Guest"),phone:String(b.phone||""),
+        date:b.date||"",plate:String(b.plate||"").toUpperCase(),vehicle_type:type,nights,price,code,status:"reserved"});
+      await logActivity(`🅿 Parking reserved: ${pass.plate} (${type}) ${nights} night(s) $${price} ${code}`,"parking",pass.id);
+      notifyAsync("parking","🅿 Parking reservation",`${pass.guest_name} · ${pass.plate} · ${type} · ${pass.date} · $${price} · pass ${code}`);
+      return send(res,200,{ok:true,pass});
+    }
+    /* ---- Lost & Found ---- */
+    if (p==="/api/lost-found" && req.method==="POST"){
+      const b=await readBody(req);
+      const rec=await insertRow("lost_found",{guest_name:String(b.name||""),contact:String(b.contact||""),
+        item:String(b.item||""),description:String(b.description||""),location:String(b.location||""),status:"reported"});
+      await logActivity(`🔎 Lost & found report: ${rec.item} (${rec.location||"—"})`,"lost_found",rec.id);
+      notifyAsync("lost_found","🔎 Lost & found report",`${rec.item} — ${rec.description}\nWhere: ${rec.location} · Contact: ${rec.contact}`);
+      return send(res,200,{ok:true,record:rec});
     }
     if (p==="/api/login" && req.method==="POST"){
       const b=await readBody(req); let user=null;
@@ -418,10 +747,87 @@ const server=http.createServer(async(req,res)=>{
         const booked=leads.filter(l=>l.status==="booked");
         const recovered=booked.reduce((a,l)=>a+Number(l.amount||0),0);
         const upsell=leads.reduce((a,l)=>a+(l.upsells||[]).reduce((x,u)=>x+(UPSELL_PRICES[u]||0),0),0);
-        return send(res,200,{settings:s,knowledge:await getKnowledge(),
+        for (const l of leads.slice(0,50)) l.guest_link="/guest/"+(await ensureGuestLink(l)).token;
+        const [notifications,reviews,tickets,roomsBoard,groups,orders,parking,lost,broadcasts,activity,guestSessions]=
+          await Promise.all([listRows("notifications",50),listRows("reviews",50),listRows("ops_tickets",100),
+            listRows("rooms_board",100),listRows("group_inquiries",50),listRows("beach_orders",50),
+            listRows("parking_passes",50),listRows("lost_found",50),listRows("broadcasts",20),
+            listActivity(100),listRows("guest_sessions",100)]);
+        const cfg=await notifyConfig();
+        const masked={...s}; for (const k of SECRET_SETTINGS) if (masked[k]) masked[k]="••••••••";
+        const guestUpsell=guestSessions.reduce((a,g)=>a+Number(g.total||0),0);
+        const beachRevenue=orders.reduce((a,o)=>a+Number(o.total||0),0);
+        const parkingRevenue=parking.reduce((a,x)=>a+Number(x.price||0),0);
+        return send(res,200,{settings:masked,knowledge:await getKnowledge(),
+          notify_status:{webhook:!!cfg.webhook,telegram:!!(cfg.tgToken&&cfg.tgChat),
+            email:!!(cfg.email&&cfg.resendKey),email_set:!!cfg.email,
+            configured:!!(cfg.webhook||(cfg.tgToken&&cfg.tgChat)||(cfg.email&&cfg.resendKey))},
           kpi:{conversations:convs.length,leads:leads.length,booked:booked.length,
-            recovered,upsell,ota_saved:Math.round(recovered*0.17)},
-          leads,conversations:convs.slice(0,30)});
+            recovered,upsell:upsell+guestUpsell,ota_saved:Math.round(recovered*0.17),
+            unread:activity.filter(a=>!a.is_read).length,
+            open_tickets:tickets.filter(t=>t.status!=="done").length,
+            review_alerts:reviews.filter(r=>r.status==="recovery").length,
+            group_pipeline:groups.filter(g=>!["won","lost"].includes(g.status)).length,
+            beach_revenue:beachRevenue,parking_revenue:parkingRevenue},
+          leads,conversations:convs.slice(0,30),notifications,reviews,tickets,
+          rooms_board:roomsBoard.sort((a,b)=>String(a.room).localeCompare(String(b.room))),
+          groups,orders,parking,lost,broadcasts,activity,
+          beach_menu:BEACH_MENU,guest_upsells:GUEST_UPSELLS});
+      }
+      if (p==="/api/admin/inbox"){
+        const filter=url.searchParams.get("filter")||"all";
+        let items=await listActivity(200);
+        if (filter!=="all") items=items.filter(a=>a.kind===filter);
+        return send(res,200,{ok:true,items,unread:items.filter(a=>!a.is_read).length});
+      }
+      if (p==="/api/admin/inbox-read" && req.method==="POST"){
+        const b=await readBody(req);
+        if (dbMode==="memory") mem.activity.forEach(a=>{ if(b.all||a.id===b.id) a.is_read=true; });
+        else if (b.all) await q(`UPDATE activity SET is_read=true`);
+        else await q(`UPDATE activity SET is_read=true WHERE id=$1`,[b.id]);
+        return send(res,200,{ok:true});
+      }
+      if (p==="/api/admin/notify-test" && req.method==="POST"){
+        const r=await notify("test","🔔 Test notification","AI Front Desk notifications are working. Guest bookings and questions will arrive here instantly.");
+        return send(res,200,{ok:true,...r});
+      }
+      const statusRoute=p.match(/^\/api\/admin\/(ticket|room|group|order|parking|lost|review)-status$/);
+      if (statusRoute && req.method==="POST"){
+        const b=await readBody(req);
+        const table={ticket:"ops_tickets",room:"rooms_board",group:"group_inquiries",
+          order:"beach_orders",parking:"parking_passes",lost:"lost_found",review:"reviews"}[statusRoute[1]];
+        const patch={status:String(b.status||"")};
+        if (b.assignee!==undefined) patch.assignee=String(b.assignee);
+        const row=await updateRow(table,b.id,patch);
+        return send(res,row?200:404,{ok:!!row,row});
+      }
+      if (p==="/api/admin/ticket" && req.method==="POST"){
+        const b=await readBody(req);
+        const ticket=await insertRow("ops_tickets",{room:String(b.room||""),type:String(b.type||"housekeeping"),
+          priority:String(b.priority||"medium"),status:"open",assignee:String(b.assignee||""),
+          photo_url:String(b.photo_url||""),description:String(b.description||""),source:"ops-board"});
+        await logActivity(`🧹 Ops ticket room ${ticket.room}: ${ticket.description.slice(0,100)}`,"ticket",ticket.id);
+        notifyAsync("ops_ticket","🧹 New ops ticket",`${ticket.type} · room ${ticket.room} · ${ticket.priority}\n${ticket.description.slice(0,200)}`);
+        return send(res,200,{ok:true,ticket});
+      }
+      if (p==="/api/admin/review-reply" && req.method==="POST"){
+        const b=await readBody(req); const s=await getSettings();
+        const rv=await findRow("reviews","id",b.id);
+        if (!rv) return send(res,404,{error:"Review not found"});
+        const draft=reviewReplyDraft(rv,s.hotel_name);
+        await updateRow("reviews",rv.id,{reply_draft:draft});
+        return send(res,200,{ok:true,reply_draft:draft});
+      }
+      if (p==="/api/admin/broadcast" && req.method==="POST"){
+        const b=await readBody(req);
+        const leads=await listLeads();
+        const recipients=leads.filter(l=>l.phone).length;
+        const bc=await insertRow("broadcasts",{title:String(b.title||"Hotel alert"),
+          body:String(b.body||""),channel:String(b.channel||"sms-simulated"),
+          recipients,status:"simulated_sent"});
+        await logActivity(`📣 Broadcast (${bc.channel}, simulated) to ${recipients} guests: ${bc.title}`,"broadcast",bc.id);
+        return send(res,200,{ok:true,broadcast:bc,simulation:true,
+          note:"Simulation: connect Twilio/Resend to send for real."});
       }
       if (p==="/api/admin/lead-status" && req.method==="POST"){
         const b=await readBody(req);
@@ -431,8 +837,10 @@ const server=http.createServer(async(req,res)=>{
       }
       if (p==="/api/admin/settings" && req.method==="POST"){
         const b=await readBody(req);
-        const allowed=["hotel_name","rooms","direct_price","ota_price","parking_price","phone","address"];
-        const obj={}; for (const k of allowed) if (b[k]!==undefined) obj[k]=String(b[k]);
+        const allowed=Object.keys(DEFAULT_SETTINGS);
+        const obj={}; for (const k of allowed)
+          if (b[k]!==undefined && !(SECRET_SETTINGS.includes(k) && String(b[k]).startsWith("••")))
+            obj[k]=String(b[k]);
         await setSettings(obj); return send(res,200,{ok:true,settings:await getSettings()});
       }
       if (p==="/api/admin/knowledge" && req.method==="POST"){
@@ -450,7 +858,8 @@ b.style.cssText='position:fixed;right:18px;bottom:18px;z-index:99999;background:
 b.onclick=function(){window.open('${origin}/?embed=1','ai-frontdesk','width=420,height=720')};
 document.body.appendChild(b);})();`,{"Content-Type":"application/javascript"});
     }
-    if (p==="/" || p==="/index.html"){
+    if (p==="/" || p==="/index.html" || p.startsWith("/guest/") ||
+        ["/review","/beach","/groups","/parking","/lost-found"].includes(p)){
       const f1=path.join(__dirname,"public","index.html"), f2=path.join(__dirname,"index.html");
       const f=fs.existsSync(f1)?f1:f2;
       return send(res,200,fs.readFileSync(f,"utf8"));
