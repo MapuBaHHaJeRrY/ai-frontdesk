@@ -40,124 +40,124 @@ canvas.qr{background:#fff;border-radius:12px;padding:8px}
 </style></head><body>
 <header>
 <h1 id="hotelName">Seabreeze Inn, Virginia Beach</h1>
-<div class="sub" id="tagline"></div>
+<div class="sub" id="tagline">AI front desk — answers instantly, day and night, in 12 languages</div>
 <div class="langs" id="langs"></div>
 </header>
 <nav>
-<button data-tab="guest" class="on" id="tabGuest"></button>
+<button data-tab="guest" class="on" id="tabGuest">Guest chat</button>
 <button data-tab="services" id="tabServices">Services</button>
-<button data-tab="sim" id="tabSim"></button>
-<button data-tab="admin" id="tabAdmin"></button>
-<button data-tab="roi" id="tabRoi"></button>
+<button data-tab="sim" id="tabSim">Call & SMS</button>
+<button data-tab="admin" id="tabAdmin">Owner dashboard</button>
+<button data-tab="roi" id="tabRoi">ROI</button>
 </nav>
 <main>
 <section id="guest">
  <div class="card">
   <div id="chat"></div>
   <div class="chips" id="chips"></div>
-  <div class="row"><input id="msg" autocomplete="off"><button class="act" id="send"></button></div>
+  <div class="row"><input id="msg" autocomplete="off" placeholder="Ask about rooms, parking, breakfast…"><button class="act" id="send">Send</button></div>
  </div>
  <div class="card hidden" id="bookCard">
-  <h3 id="bookTitle"></h3>
+  <h3 id="bookTitle">Book direct & save</h3>
   <div class="grid">
-   <label><span data-i="name"></span><input id="bName"></label>
-   <label><span data-i="phone"></span><input id="bPhone" placeholder="+1 ..."></label>
-   <label><span data-i="checkin"></span><input id="bIn" type="date"></label>
-   <label><span data-i="checkout"></span><input id="bOut" type="date"></label>
-   <label><span data-i="guests"></span><input id="bGuests" type="number" value="2" min="1" max="8"></label>
+   <label><span data-i="name">Name </span><input id="bName"></label>
+   <label><span data-i="phone">Phone </span><input id="bPhone" placeholder="+1 ..."></label>
+   <label><span data-i="checkin">Check-in </span><input id="bIn" type="date"></label>
+   <label><span data-i="checkout">Checkout </span><input id="bOut" type="date"></label>
+   <label><span data-i="guests">Guests </span><input id="bGuests" type="number" value="2" min="1" max="8"></label>
   </div>
   <div class="chips" id="upsells"></div>
-  <button class="act" id="bookBtn"></button>
+  <button class="act" id="bookBtn">Confirm direct booking</button>
   <p id="bookResult"></p>
  </div>
 </section>
 
 <section id="guestpage" class="hidden">
  <div class="card"><h2 id="gpTitle">Your stay</h2><p id="gpInfo"></p>
-  <h3 data-s="checkinT"></h3>
+  <h3 data-s="checkinT">Online check-in </h3>
   <div class="grid">
-   <label><span data-s="name"></span><input id="gpName"></label>
-   <label><span data-s="phone"></span><input id="gpPhone"></label>
+   <label><span data-s="name">Name </span><input id="gpName"></label>
+   <label><span data-s="phone">Phone </span><input id="gpPhone"></label>
    <label>ETA<input id="gpEta" placeholder="4:30 PM"></label>
-   <label><span data-s="requests"></span><input id="gpReq"></label>
+   <label><span data-s="requests">Special requests </span><input id="gpReq"></label>
   </div>
-  <p><button class="act" id="gpCheckinBtn"></button></p><p id="gpCheckinOut"></p>
+  <p><button class="act" id="gpCheckinBtn">Check in online</button></p><p id="gpCheckinOut"></p>
  </div>
- <div class="card"><h3 data-s="upsellT"></h3><div id="gpUpsells"></div>
-  <p id="gpTotal"></p><button class="act" id="gpUpsellBtn"></button><p id="gpUpsellOut"></p></div>
- <div class="card"><h3 data-s="compendiumT"></h3><div id="gpCompendium"></div></div>
- <div class="card"><h3 data-s="requestT"></h3>
+ <div class="card"><h3 data-s="upsellT">Enhance your stay </h3><div id="gpUpsells"></div>
+  <p id="gpTotal"></p><button class="act" id="gpUpsellBtn">Add selected</button><p id="gpUpsellOut"></p></div>
+ <div class="card"><h3 data-s="compendiumT">Hotel guide </h3><div id="gpCompendium"></div></div>
+ <div class="card"><h3 data-s="requestT">Request service </h3>
   <div class="grid">
-   <label><span data-s="room"></span><input id="gpRoom" placeholder="101"></label>
-   <label><span data-s="type"></span><select id="gpReqType">
+   <label><span data-s="room">Room </span><input id="gpRoom" placeholder="101"></label>
+   <label><span data-s="type">Type </span><select id="gpReqType">
      <option value="towels">Extra towels / Полотенца</option>
      <option value="housekeeping">Housekeeping / Уборка</option>
      <option value="maintenance">Maintenance / Ремонт</option>
      <option value="other">Other / Другое</option></select></label>
-   <label><span data-s="desc"></span><input id="gpReqDesc"></label>
+   <label><span data-s="desc">Description </span><input id="gpReqDesc"></label>
   </div>
-  <p><button class="act" id="gpReqBtn"></button></p><p id="gpReqOut"></p>
+  <p><button class="act" id="gpReqBtn">Send request</button></p><p id="gpReqOut"></p>
  </div>
- <div class="card"><h3 data-s="pulseT"></h3><div id="gpReview"></div></div>
+ <div class="card"><h3 data-s="pulseT">How is your stay so far? </h3><div id="gpReview"></div></div>
 </section>
 <section id="services" class="hidden">
- <div class="card"><h3 data-s="guestLinkT"></h3><p><small data-s="guestLinkN"></small></p>
-  <button class="act" id="demoGuestBtn"></button><p id="demoGuestOut"></p></div>
- <div class="card"><h3 data-s="pulseT"></h3><div id="svcReview"></div></div>
- <div class="card"><h3 data-s="groupT"></h3>
+ <div class="card"><h3 data-s="guestLinkT">Guest Link — pre-arrival page </h3><p><small data-s="guestLinkN">Every booking gets a personal link: online check-in, upsells, hotel guide, service requests. Try the demo: </small></p>
+  <button class="act" id="demoGuestBtn">Open demo Guest Link</button><p id="demoGuestOut"></p></div>
+ <div class="card"><h3 data-s="pulseT">How is your stay so far? </h3><div id="svcReview"></div></div>
+ <div class="card"><h3 data-s="groupT">Groups, weddings & military — instant estimate </h3>
   <div class="grid">
-   <label><span data-s="name"></span><input id="gName"></label>
-   <label><span data-s="phone"></span><input id="gPhone"></label>
+   <label><span data-s="name">Name </span><input id="gName"></label>
+   <label><span data-s="phone">Phone </span><input id="gPhone"></label>
    <label>Email<input id="gEmail"></label>
-   <label><span data-s="eventType"></span><select id="gType">
+   <label><span data-s="eventType">Event type </span><select id="gType">
      <option value="wedding">Wedding / Свадьба</option><option value="group">Group / Группа</option>
      <option value="military">Military / Government</option><option value="sports">Sports team / Команда</option>
      <option value="corporate">Corporate / Корпоратив</option></select></label>
-   <label><span data-s="checkin"></span><input id="gIn" type="date"></label>
-   <label><span data-s="checkout"></span><input id="gOut" type="date"></label>
-   <label><span data-s="roomsCount"></span><input id="gRooms" type="number" value="10" min="1"></label>
-   <label><span data-s="guests"></span><input id="gGuests" type="number" value="20" min="1"></label>
+   <label><span data-s="checkin">Check-in </span><input id="gIn" type="date"></label>
+   <label><span data-s="checkout">Checkout </span><input id="gOut" type="date"></label>
+   <label><span data-s="roomsCount">Rooms </span><input id="gRooms" type="number" value="10" min="1"></label>
+   <label><span data-s="guests">Guests </span><input id="gGuests" type="number" value="20" min="1"></label>
   </div>
-  <p><button class="act" id="groupBtn"></button></p><p id="groupOut"></p></div>
- <div class="card"><h3 data-s="beachT"></h3>
+  <p><button class="act" id="groupBtn">Get instant estimate</button></p><p id="groupOut"></p></div>
+ <div class="card"><h3 data-s="beachT">Beach & pool ordering </h3>
   <div class="row" style="align-items:flex-start"><div style="flex:1"><div id="beachMenu"></div>
    <div class="grid" style="margin-top:10px">
-    <label><span data-s="name"></span><input id="beachName"></label>
-    <label><span data-s="location"></span><input id="beachLoc" placeholder="Chair 12 / Room 101"></label>
+    <label><span data-s="name">Name </span><input id="beachName"></label>
+    <label><span data-s="location">Chair / room </span><input id="beachLoc" placeholder="Chair 12 / Room 101"></label>
    </div>
-   <p><button class="act" id="beachBtn"></button></p><p id="beachOut"></p></div>
+   <p><button class="act" id="beachBtn">Place order</button></p><p id="beachOut"></p></div>
    <div style="text-align:center"><canvas class="qr" id="beachQr" width="180" height="180"></canvas>
-   <div><small data-s="qrNote"></small></div></div>
+   <div><small data-s="qrNote">QR for beach/pool ordering </small></div></div>
   </div></div>
- <div class="card"><h3 data-s="parkingT"></h3>
+ <div class="card"><h3 data-s="parkingT">Parking reservation </h3>
   <div class="grid">
-   <label><span data-s="name"></span><input id="pkName"></label>
-   <label><span data-s="phone"></span><input id="pkPhone"></label>
-   <label><span data-s="date"></span><input id="pkDate" type="date"></label>
-   <label><span data-s="plate"></span><input id="pkPlate" placeholder="ABC-1234"></label>
-   <label><span data-s="vehicle"></span><select id="pkType">
+   <label><span data-s="name">Name </span><input id="pkName"></label>
+   <label><span data-s="phone">Phone </span><input id="pkPhone"></label>
+   <label><span data-s="date">Date </span><input id="pkDate" type="date"></label>
+   <label><span data-s="plate">License plate </span><input id="pkPlate" placeholder="ABC-1234"></label>
+   <label><span data-s="vehicle">Vehicle </span><select id="pkType">
      <option value="standard">Standard $15</option><option value="second-car">Second car $25</option>
      <option value="oversized">Oversized $35</option><option value="boat-trailer">Boat trailer $45</option></select></label>
-   <label><span data-s="nights"></span><input id="pkNights" type="number" value="2" min="1"></label>
+   <label><span data-s="nights">Nights </span><input id="pkNights" type="number" value="2" min="1"></label>
   </div>
-  <p><button class="act" id="parkingBtn"></button></p><p id="parkingOut"></p></div>
- <div class="card"><h3 data-s="lostT"></h3>
+  <p><button class="act" id="parkingBtn">Reserve parking</button></p><p id="parkingOut"></p></div>
+ <div class="card"><h3 data-s="lostT">Lost & Found </h3>
   <div class="grid">
-   <label><span data-s="name"></span><input id="lfName"></label>
-   <label><span data-s="contact"></span><input id="lfContact"></label>
-   <label><span data-s="item"></span><input id="lfItem"></label>
-   <label><span data-s="where"></span><input id="lfWhere"></label>
-   <label><span data-s="desc"></span><input id="lfDesc"></label>
+   <label><span data-s="name">Name </span><input id="lfName"></label>
+   <label><span data-s="contact">Contact </span><input id="lfContact"></label>
+   <label><span data-s="item">Item </span><input id="lfItem"></label>
+   <label><span data-s="where">Where last seen </span><input id="lfWhere"></label>
+   <label><span data-s="desc">Description </span><input id="lfDesc"></label>
   </div>
-  <p><button class="act" id="lostBtn"></button></p><p id="lostOut"></p></div>
+  <p><button class="act" id="lostBtn">Report lost item</button></p><p id="lostOut"></p></div>
 </section>
 <section id="sim" class="hidden">
- <div class="card"><h3 id="smsTitle"></h3><p><small id="smsNote"></small></p>
-  <div class="row"><input id="smsPhone" placeholder="+1 757 555 0100"><button class="act" id="smsBtn"></button></div>
+ <div class="card"><h3 id="smsTitle">Missed-call SMS text-back (simulation)</h3><p><small id="smsNote">Simulation only — no real SMS is sent. In production this connects to Twilio.</small></p>
+  <div class="row"><input id="smsPhone" placeholder="+1 757 555 0100"><button class="act" id="smsBtn">Simulate missed call</button></div>
   <div class="phone hidden" id="phoneBox"><b>Seabreeze Inn</b><div id="smsThread"></div></div>
  </div>
- <div class="card"><h3 id="voiceTitle"></h3><p><small id="voiceNote"></small></p>
-  <button class="act" id="voiceBtn"></button>
+ <div class="card"><h3 id="voiceTitle">Night voice assistant (simulation)</h3><p><small id="voiceNote">Step-by-step transcript, optional voice readout.</small></p>
+  <button class="act" id="voiceBtn">Play night call</button>
   <div id="voiceLog" style="margin-top:12px"></div>
  </div>
 </section>
@@ -210,17 +210,17 @@ canvas.qr{background:#fff;border-radius:12px;padding:8px}
  </div>
 </section>
 <section id="roi" class="hidden">
- <div class="card"><h3 id="roiTitle"></h3>
+ <div class="card"><h3 id="roiTitle">ROI calculator</h3>
   <div class="grid">
-   <label><span data-i="rooms"></span><input id="rRooms" type="number" value="46"></label>
-   <label><span data-i="occ"></span><input id="rOcc" type="number" value="62"></label>
+   <label><span data-i="rooms">Rooms </span><input id="rRooms" type="number" value="46"></label>
+   <label><span data-i="occ">Occupancy % </span><input id="rOcc" type="number" value="62"></label>
    <label>ADR $<input id="rAdr" type="number" value="160"></label>
-   <label><span data-i="shift"></span><input id="rShift" type="number" value="5"></label>
+   <label><span data-i="shift">OTA → direct shift, % points </span><input id="rShift" type="number" value="5"></label>
   </div>
   <p id="roiOut" style="font-size:18px"></p>
   <p><small id="roiNote"></small></p>
  </div>
- <div class="card"><h3 id="priceTitle"></h3><p id="priceText"></p></div>
+ <div class="card"><h3 id="priceTitle">Pilot pricing</h3><p id="priceText">Pilot $750 setup + $299/mo Essential / $499 Growth. Live in 1–2 weeks, works on top of your existing PMS/booking engine.</p></div>
 </section>
 </main>
 <script>
@@ -240,31 +240,34 @@ ja:{tag:"AIフロント——昼夜を問わず即時対応、12言語対応",gu
 ko:{tag:"AI 프런트데스크 — 밤낮으로 즉시 답변, 12개 언어 지원",guest:"게스트 채팅",sim:"전화와 문자",admin:"소유자 대시보드",roi:"ROI",send:"보내기",ask:"객실, 주차, 조식에 대해 문의…",book:"직접 예약 할인",name:"이름",phone:"전화",checkin:"체크인",checkout:"체크아웃",guests:"인원",confirm:"예약 확정",smsT:"부재중 전화 문자 답장 (시뮬레이션)",smsN:"시뮬레이션만, 실제 문자는 발송되지 않습니다.",smsB:"부재중 전화 시뮬레이션",voiceT:"야간 음성 비서 (시뮬레이션)",voiceN:"단계별 통화 기록.",voiceB:"야간 통화 재생",roiT:"ROI 계산기",rooms:"객실 수",occ:"점유율 %",shift:"OTA → 직접 예약 포인트",priceT:"파일럿 가격",price:"파일럿 $750 + 월 $299.",chips:["이번 주말 오션뷰 객실?","주차?","체크인 시간?","조식 포함?","반려견 가능?","레이트 체크아웃?","해변 의자?","Wi-Fi?"]}
 };
 let lang=(navigator.language||"en").slice(0,2); if(!T[lang]) lang="en";
-let convId=null, selectedUpsells=new Set();
+let convId=null, selectedUpsells=new Set(), servicesReady=false;
 const $=id=>document.getElementById(id);
-function applyLang(){
- const t=T[lang]; document.documentElement.lang=lang;
+function applyLang(){ try{
+ const t=T[lang]||T.en; document.documentElement.lang=lang;
  $("tagline").textContent=t.tag; $("tabGuest").textContent=t.guest; $("tabSim").textContent=t.sim;
  $("tabAdmin").textContent=t.admin; $("tabRoi").textContent=t.roi; $("send").textContent=t.send;
  $("msg").placeholder=t.ask; $("bookTitle").textContent=t.book; $("bookBtn").textContent=t.confirm;
  $("smsTitle").textContent=t.smsT; $("smsNote").textContent=t.smsN; $("smsBtn").textContent=t.smsB;
  $("voiceTitle").textContent=t.voiceT; $("voiceNote").textContent=t.voiceN; $("voiceBtn").textContent=t.voiceB;
  $("roiTitle").textContent=t.roiT; $("priceTitle").textContent=t.priceT; $("priceText").textContent=t.price;
- document.querySelectorAll("[data-i]").forEach(e=>e.firstChild.textContent=t[e.dataset.i]+" ");
+ document.querySelectorAll("[data-i]").forEach(e=>{e.textContent=((t[e.dataset.i]||T.en[e.dataset.i]||e.dataset.i))+" ";});
  $("chips").innerHTML=t.chips.map(c=>`<button>${c}</button>`).join("");
  document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>sendMsg(b.textContent));
  document.querySelectorAll("#langs button").forEach(b=>b.classList.toggle("on",b.dataset.l===lang));
- calcRoi(); if(typeof applyServicesLang==='function') applyServicesLang();
-}
+ try{calcRoi();}catch(e){}
+ try{if(servicesReady&&typeof applyServicesLang==='function')applyServicesLang();}catch(e){}
+}catch(e){console.error("applyLang",e);}}
 $("langs").innerHTML=LANG_META.map(([l,n])=>`<button data-l="${l}">${n}</button>`).join("");
 document.querySelectorAll("#langs button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;applyLang();greet();});
+applyLang();
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
  ["guest","services","sim","admin","roi"].forEach(s=>$(s).classList.toggle("hidden",s!==b.dataset.tab));});
 function bubble(text,who){const d=document.createElement("div");d.className="msg "+who;d.textContent=text;$("chat").appendChild(d);$("chat").scrollTop=1e9;}
-async function greet(){ const r=await api("/api/chat",{message:"hello",lang,conversation_id:convId});
- convId=r.conversation_id; bubble(r.reply,"ai"); }
-async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});return r.json();}
+async function greet(){ try{ const r=await api("/api/chat",{message:"hello",lang,conversation_id:convId});
+ convId=r.conversation_id; if(r.reply)bubble(r.reply,"ai"); }catch(e){console.error("greet",e);} }
+async function api(path,body){try{const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+ return await r.json();}catch(e){console.error("api",path,e);return{ok:false,error:"Network error"};}}
 async function sendMsg(text){ if(!text.trim())return; bubble(text,"guest"); $("msg").value="";
  const r=await api("/api/chat",{message:text,lang,conversation_id:convId}); convId=r.conversation_id;
  setTimeout(()=>{bubble(r.reply,"ai"); if(r.booking_intent) $("bookCard").classList.remove("hidden");},350); }
@@ -306,7 +309,7 @@ async function loadDash(){ const r=await fetch("/api/admin/dashboard"); if(!r.ok
  const k=dashData.kpi;
  delete $("kpis").dataset.extra; $("kpis").innerHTML=[["Conversations",k.conversations],["Leads",k.leads],["Booked direct",k.booked],
   ["Recovered $","$"+k.recovered],["OTA commission saved","$"+k.ota_saved],["Upsell $","$"+k.upsell]]
-  .map(([n,v])=>`<div class="kpi"><small>${n}</small><b>${v}</b></div>`).join("");}
+  .map(([n,v])=>`<div class="kpi"><small>${n}</small><b>${v}</b></div>`).join("");
  $("leads").innerHTML=dashData.leads.map(l=>`<div class="lead"><b>${l.name}</b> · ${l.phone} · ${l.checkin} → ${l.checkout} · $${l.amount} · ${l.source} · <select data-lead="${l.id}">${["new","contacted","booked","lost"].map(s=>`<option ${s===l.status?"selected":""}>${s}</option>`).join("")}</select></div>`).join("");
  document.querySelectorAll("[data-lead]").forEach(s=>s.onchange=()=>api("/api/admin/lead-status",{id:s.dataset.lead,status:s.value}));
  $("convs").innerHTML=dashData.conversations.map(c=>`<div class="conv"><b>${c.channel}</b> <small>${c.lang} · ${new Date(c.created_at).toLocaleString()}</small>${c.messages.map(m=>`<div><small>${m.role}:</small> ${m.text}</div>`).join("")}</div>`).join("")||"<small>No conversations yet</small>";
@@ -444,17 +447,17 @@ ru:{services:"Сервисы",checkinT:"Онлайн-заезд",upsellT:"Улу
  checkinBtn:"Заехать онлайн",upsellBtn:"Добавить выбранное",requestBtn:"Отправить запрос",
  groupBtn:"Получить расчёт",beachBtn:"Сделать заказ",parkingBtn:"Забронировать парковку",lostBtn:"Сообщить о потере",
  comment:"Комментарий (необязательно)",sendReview:"Отправить отзыв"}};
-const sT=()=>S[lang==="ru"?"ru":"en"];
-function applyServicesLang(){
+const sT=()=>S[lang==="ru"?"ru":"en"]; servicesReady=true;
+function applyServicesLang(){ try{
  const t=sT();
  $("tabServices").textContent=t.services;
- document.querySelectorAll("[data-s]").forEach(e=>{e.textContent=(t[e.dataset.s]||e.dataset.s)+" ";});
+ document.querySelectorAll("[data-s]").forEach(e=>{e.textContent=(t[e.dataset.s]||S.en[e.dataset.s]||e.dataset.s)+" ";});
  $("demoGuestBtn").textContent=t.demoBtn; $("groupBtn").textContent=t.groupBtn;
  $("beachBtn").textContent=t.beachBtn; $("parkingBtn").textContent=t.parkingBtn;
  $("lostBtn").textContent=t.lostBtn; $("gpCheckinBtn").textContent=t.checkinBtn;
  $("gpUpsellBtn").textContent=t.upsellBtn; $("gpReqBtn").textContent=t.requestBtn;
  renderReviewForm($("svcReview")); if(guestToken) renderReviewForm($("gpReview"),guestToken);
-}
+}catch(e){console.error("applyServicesLang",e);}}
 function esc(x){return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 /* --- review pulse form --- */
 function renderReviewForm(el,token){
@@ -476,7 +479,7 @@ function renderReviewForm(el,token){
 }
 /* --- beach menu + QR --- */
 let beachCart={};
-async function loadBeachMenu(){
+async function loadBeachMenu(){ try{
  const r=await fetch("/api/beach-menu").then(x=>x.json());
  $("beachMenu").innerHTML=r.menu.map(m=>`<div class="lead" style="display:flex;justify-content:space-between;align-items:center">
   <span>${esc(lang==="ru"?m.name_ru:m.name_en)} · $${m.price}</span>
@@ -487,7 +490,7 @@ async function loadBeachMenu(){
  document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{beachCart[b.dataset.inc]=(beachCart[b.dataset.inc]||0)+1;upd();});
  document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{beachCart[b.dataset.dec]=Math.max(0,(beachCart[b.dataset.dec]||0)-1);upd();});
  drawQr($("beachQr"),location.origin+"/beach");
-}
+ }catch(e){console.error("loadBeachMenu",e);} }
 function drawQr(canvas,text){
  try{ const m=qrMatrix(text),n=m.length,ctx=canvas.getContext("2d");
   const scale=Math.floor(canvas.width/(n+8)),off=(canvas.width-scale*n)/2;
@@ -560,7 +563,7 @@ function renderAdminModules(d){
  if(!$("kpis").dataset.extra){$("kpis").dataset.extra=1;$("kpis").innerHTML+=[["Unread inbox",k.unread],["Open tickets",k.open_tickets],
   ["Review alerts",k.review_alerts],["Group pipeline",k.group_pipeline],
   ["Beach revenue","$"+k.beach_revenue],["Parking revenue","$"+k.parking_revenue]]
-  .map(([n,v])=>`<div class="kpi"><small>${n}</small><b>${v}</b></div>`).join("");
+  .map(([n,v])=>`<div class="kpi"><small>${n}</small><b>${v}</b></div>`).join("");}
  $("unreadBadge").textContent=k.unread||"";
  const filters=["all","lead","unanswered","chat","checkin","upsell","review","group","order","ticket","parking","lost_found","broadcast"];
  $("inboxFilters").innerHTML=filters.map(f=>`<button data-filter="${f}" style="${f===inboxFilter?"background:#f5a623;color:#10233a":""}">${f}</button>`).join("");
