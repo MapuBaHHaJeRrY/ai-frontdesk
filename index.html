@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Front Desk — Seabreeze Inn, Virginia Beach</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#07182b;color:#eef4fb}
+header{padding:18px;background:linear-gradient(135deg,#0b3b5e,#0e6b7a)}
+h1{margin:0;font-size:24px}.sub{opacity:.85;margin-top:4px}
+.langs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.langs button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 10px;cursor:pointer}
+.langs button.on{background:#f5a623;color:#10233a;font-weight:700}
+nav{display:flex;gap:8px;padding:12px;flex-wrap:wrap;background:#0a2239;position:sticky;top:0;z-index:5}
+nav button{flex:1;min-width:100px;padding:11px;border-radius:12px;border:1px solid #2b4d6e;background:#102c47;color:#fff;cursor:pointer}
+nav button.on{background:#f5a623;color:#10233a;font-weight:700}
+main{max-width:980px;margin:auto;padding:14px}
+.card{background:#0d2742;border:1px solid #23486b;border-radius:18px;padding:16px;margin-bottom:14px}
+#chat{height:46vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:6px}
+.msg{max-width:86%;padding:11px 14px;border-radius:16px;line-height:1.45;white-space:pre-wrap}
+.guest{align-self:flex-end;background:#f5a623;color:#10233a}
+.ai{align-self:flex-start;background:#173a5c}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips button{background:#123453;color:#dbeafe;border:1px solid #2b5a86;border-radius:999px;padding:8px 12px;cursor:pointer}
+.row{display:flex;gap:8px}input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #2b4d6e;background:#081c31;color:#fff}
+button.act{background:#f5a623;color:#10233a;border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:#102c47;border-radius:14px;padding:14px}.kpi b{font-size:26px;display:block}
+small{opacity:.75}.hidden{display:none}label{font-size:13px;opacity:.85}
+.lead,.conv{border-top:1px solid #23486b;padding:10px 0}
+.phone{max-width:360px;margin:auto;background:#0a0f16;border:2px solid #33475e;border-radius:28px;padding:16px}
+.sms{background:#1c3d5f;border-radius:16px;padding:11px;margin:8px 0}
+@media(max-width:560px){h1{font-size:20px}#chat{height:52vh}}
+</style></head><body>
+<header>
+<h1 id="hotelName">Seabreeze Inn, Virginia Beach</h1>
+<div class="sub" id="tagline"></div>
+<div class="langs" id="langs"></div>
+</header>
+<nav>
+<button data-tab="guest" class="on" id="tabGuest"></button>
+<button data-tab="sim" id="tabSim"></button>
+<button data-tab="admin" id="tabAdmin"></button>
+<button data-tab="roi" id="tabRoi"></button>
+</nav>
+<main>
+<section id="guest">
+ <div class="card">
+  <div id="chat"></div>
+  <div class="chips" id="chips"></div>
+  <div class="row"><input id="msg" autocomplete="off"><button class="act" id="send"></button></div>
+ </div>
+ <div class="card hidden" id="bookCard">
+  <h3 id="bookTitle"></h3>
+  <div class="grid">
+   <label><span data-i="name"></span><input id="bName"></label>
+   <label><span data-i="phone"></span><input id="bPhone" placeholder="+1 ..."></label>
+   <label><span data-i="checkin"></span><input id="bIn" type="date"></label>
+   <label><span data-i="checkout"></span><input id="bOut" type="date"></label>
+   <label><span data-i="guests"></span><input id="bGuests" type="number" value="2" min="1" max="8"></label>
+  </div>
+  <div class="chips" id="upsells"></div>
+  <button class="act" id="bookBtn"></button>
+  <p id="bookResult"></p>
+ </div>
+</section>
+<section id="sim" class="hidden">
+ <div class="card"><h3 id="smsTitle"></h3><p><small id="smsNote"></small></p>
+  <div class="row"><input id="smsPhone" placeholder="+1 757 555 0100"><button class="act" id="smsBtn"></button></div>
+  <div class="phone hidden" id="phoneBox"><b>Seabreeze Inn</b><div id="smsThread"></div></div>
+ </div>
+ <div class="card"><h3 id="voiceTitle"></h3><p><small id="voiceNote"></small></p>
+  <button class="act" id="voiceBtn"></button>
+  <div id="voiceLog" style="margin-top:12px"></div>
+ </div>
+</section>
+<section id="admin" class="hidden">
+ <div class="card" id="loginCard"><h3>Admin</h3>
+  <div class="grid"><label>Login<input id="aUser" value="admin"></label>
+  <label>Password<input id="aPass" type="password"></label></div>
+  <p><button class="act" id="loginBtn">Login</button></p><p id="loginErr"></p>
+ </div>
+ <div id="dash" class="hidden">
+  <div class="grid" id="kpis"></div>
+  <div class="card"><h3>Leads / direct bookings</h3><div id="leads"></div></div>
+  <div class="card"><h3>Recent conversations</h3><div id="convs"></div></div>
+  <div class="card"><h3>Hotel settings</h3><div class="grid" id="settingsForm"></div>
+   <p><button class="act" id="saveSettings">Save settings</button></p></div>
+  <div class="card"><h3>Knowledge base (EN answers; other languages use built-in translations)</h3>
+   <div id="kbForm"></div><p><button class="act" id="saveKb">Save knowledge</button></p></div>
+ </div>
+</section>
+<section id="roi" class="hidden">
+ <div class="card"><h3 id="roiTitle"></h3>
+  <div class="grid">
+   <label><span data-i="rooms"></span><input id="rRooms" type="number" value="46"></label>
+   <label><span data-i="occ"></span><input id="rOcc" type="number" value="62"></label>
+   <label>ADR $<input id="rAdr" type="number" value="160"></label>
+   <label><span data-i="shift"></span><input id="rShift" type="number" value="5"></label>
+  </div>
+  <p id="roiOut" style="font-size:18px"></p>
+  <p><small id="roiNote"></small></p>
+ </div>
+ <div class="card"><h3 id="priceTitle"></h3><p id="priceText"></p></div>
+</section>
+</main>
+<script>
+const LANG_META=[["en","🇺🇸 EN"],["ru","🇷🇺 RU"],["es","🇪🇸 ES"],["de","🇩🇪 DE"],["fr","🇫🇷 FR"],["pt","🇵🇹 PT"],["it","🇮🇹 IT"],["pl","🇵🇱 PL"],["uk","🇺🇦 UK"],["zh","🇨🇳 中文"],["ja","🇯🇵 日本語"],["ko","🇰🇷 한국어"]];
+const T={
+en:{tag:"AI front desk — answers instantly, day and night, in 12 languages",guest:"Guest chat",sim:"Call & SMS",admin:"Owner dashboard",roi:"ROI",send:"Send",ask:"Ask about rooms, parking, breakfast…",book:"Book direct & save",name:"Name",phone:"Phone",checkin:"Check-in",checkout:"Checkout",guests:"Guests",confirm:"Confirm direct booking",smsT:"Missed-call SMS text-back (simulation)",smsN:"Simulation only — no real SMS is sent. In production this connects to Twilio.",smsB:"Simulate missed call",voiceT:"Night voice assistant (simulation)",voiceN:"Step-by-step transcript, optional voice readout.",voiceB:"Play night call",roiT:"ROI calculator",rooms:"Rooms",occ:"Occupancy %",shift:"OTA → direct shift, % points",priceT:"Pilot pricing",price:"Pilot $750 setup + $299/mo Essential / $499 Growth. Live in 1–2 weeks, works on top of your existing PMS/booking engine.",chips:["Ocean-view room this weekend?","Parking?","Check-in time?","Breakfast included?","Pets allowed?","Late checkout?","Beach chairs?","Wi-Fi?"]},
+ru:{tag:"AI-ресепшн — отвечает мгновенно, днём и ночью, на 12 языках",guest:"Чат гостя",sim:"Звонок и SMS",admin:"Дашборд владельца",roi:"Окупаемость",send:"Отправить",ask:"Спросите про номера, парковку, завтрак…",book:"Прямое бронирование со скидкой",name:"Имя",phone:"Телефон",checkin:"Заезд",checkout:"Выезд",guests:"Гости",confirm:"Подтвердить бронь",smsT:"SMS на пропущенный звонок (симуляция)",smsN:"Только симуляция — реальное SMS не отправляется. В production подключается Twilio.",smsB:"Симулировать пропущенный звонок",voiceT:"Ночной голосовой ассистент (симуляция)",voiceN:"Транскрипт по шагам, можно с озвучкой.",voiceB:"Запустить ночной звонок",roiT:"Калькулятор окупаемости",rooms:"Номера",occ:"Загрузка %",shift:"Сдвиг OTA → прямые, п.п.",priceT:"Цена пилота",price:"Пилот $750 setup + $299/мес Essential / $499 Growth. Запуск за 1–2 недели поверх вашей PMS.",chips:["Номер с видом на океан на выходные?","Парковка?","Во сколько заезд?","Завтрак включён?","Можно с собакой?","Поздний выезд?","Пляжные кресла?","Wi-Fi?"]},
+es:{tag:"Recepción con IA — responde al instante, día y noche, en 12 idiomas",guest:"Chat",sim:"Llamada y SMS",admin:"Panel",roi:"ROI",send:"Enviar",ask:"Pregunte por habitaciones, estacionamiento…",book:"Reserva directa",name:"Nombre",phone:"Teléfono",checkin:"Llegada",checkout:"Salida",guests:"Huéspedes",confirm:"Confirmar reserva",smsT:"SMS tras llamada perdida (simulación)",smsN:"Simulación, no se envía SMS real.",smsB:"Simular llamada perdida",voiceT:"Asistente de voz nocturno (simulación)",voiceN:"Transcripción paso a paso.",voiceB:"Reproducir llamada",roiT:"Calculadora ROI",rooms:"Habitaciones",occ:"Ocupación %",shift:"OTA → directo, puntos",priceT:"Precio piloto",price:"Piloto $750 + $299/mes.",chips:["¿Habitación con vista al mar?","¿Estacionamiento?","¿Hora de llegada?","¿Desayuno incluido?","¿Mascotas?","¿Salida tardía?","¿Sillas de playa?","¿Wi-Fi?"]},
+de:{tag:"KI-Rezeption — antwortet sofort, Tag und Nacht, in 12 Sprachen",guest:"Gäste-Chat",sim:"Anruf & SMS",admin:"Dashboard",roi:"ROI",send:"Senden",ask:"Fragen zu Zimmern, Parken…",book:"Direkt buchen",name:"Name",phone:"Telefon",checkin:"Anreise",checkout:"Abreise",guests:"Gäste",confirm:"Buchung bestätigen",smsT:"SMS nach verpasstem Anruf (Simulation)",smsN:"Simulation, keine echte SMS.",smsB:"Verpassten Anruf simulieren",voiceT:"Nacht-Sprachassistent (Simulation)",voiceN:"Transkript Schritt für Schritt.",voiceB:"Anruf abspielen",roiT:"ROI-Rechner",rooms:"Zimmer",occ:"Auslastung %",shift:"OTA → direkt, Punkte",priceT:"Pilotpreis",price:"Pilot $750 + $299/Monat.",chips:["Zimmer mit Meerblick?","Parken?","Check-in Zeit?","Frühstück inklusive?","Hunde erlaubt?","Später Check-out?","Strandstühle?","WLAN?"]},
+fr:{tag:"Réception IA — répond instantanément, jour et nuit, en 12 langues",guest:"Chat",sim:"Appel & SMS",admin:"Tableau de bord",roi:"ROI",send:"Envoyer",ask:"Questions sur chambres, parking…",book:"Réserver en direct",name:"Nom",phone:"Téléphone",checkin:"Arrivée",checkout:"Départ",guests:"Clients",confirm:"Confirmer",smsT:"SMS après appel manqué (simulation)",smsN:"Simulation, aucun SMS réel.",smsB:"Simuler l'appel manqué",voiceT:"Assistant vocal de nuit (simulation)",voiceN:"Transcription étape par étape.",voiceB:"Lancer l'appel",roiT:"Calculateur ROI",rooms:"Chambres",occ:"Occupation %",shift:"OTA → direct, points",priceT:"Prix pilote",price:"Pilote 750 $ + 299 $/mois.",chips:["Chambre vue mer ce week-end ?","Parking ?","Heure d'arrivée ?","Petit-déjeuner inclus ?","Chiens acceptés ?","Départ tardif ?","Chaises de plage ?","Wi-Fi ?"]},
+pt:{tag:"Recepção com IA — responde na hora, dia e noite, em 12 idiomas",guest:"Chat",sim:"Ligação e SMS",admin:"Painel",roi:"ROI",send:"Enviar",ask:"Pergunte sobre quartos, estacionamento…",book:"Reservar direto",name:"Nome",phone:"Telefone",checkin:"Chegada",checkout:"Saída",guests:"Hóspedes",confirm:"Confirmar reserva",smsT:"SMS após chamada perdida (simulação)",smsN:"Simulação, sem SMS real.",smsB:"Simular chamada perdida",voiceT:"Assistente de voz noturno (simulação)",voiceN:"Transcrição passo a passo.",voiceB:"Reproduzir chamada",roiT:"Calculadora ROI",rooms:"Quartos",occ:"Ocupação %",shift:"OTA → direto, pontos",priceT:"Preço piloto",price:"Piloto $750 + $299/mês.",chips:["Quarto com vista para o mar?","Estacionamento?","Hora do check-in?","Café da manhã incluído?","Aceita pets?","Check-out tardio?","Cadeiras de praia?","Wi-Fi?"]},
+it:{tag:"Reception con IA — risponde subito, giorno e notte, in 12 lingue",guest:"Chat",sim:"Chiamata e SMS",admin:"Dashboard",roi:"ROI",send:"Invia",ask:"Chiedi di camere, parcheggio…",book:"Prenota diretto",name:"Nome",phone:"Telefono",checkin:"Arrivo",checkout:"Partenza",guests:"Ospiti",confirm:"Conferma prenotazione",smsT:"SMS dopo chiamata persa (simulazione)",smsN:"Simulazione, nessun SMS reale.",smsB:"Simula chiamata persa",voiceT:"Assistente vocale notturno (simulazione)",voiceN:"Trascrizione passo passo.",voiceB:"Avvia chiamata",roiT:"Calcolatore ROI",rooms:"Camere",occ:"Occupazione %",shift:"OTA → diretto, punti",priceT:"Prezzo pilota",price:"Pilota $750 + $299/mese.",chips:["Camera vista mare?","Parcheggio?","Orario check-in?","Colazione inclusa?","Cani ammessi?","Late check-out?","Sedie da spiaggia?","Wi-Fi?"]},
+pl:{tag:"Recepcja AI — odpowiada od razu, w dzień i w nocy, w 12 językach",guest:"Czat",sim:"Telefon i SMS",admin:"Panel",roi:"ROI",send:"Wyślij",ask:"Zapytaj o pokoje, parking…",book:"Rezerwuj bezpośrednio",name:"Imię",phone:"Telefon",checkin:"Przyjazd",checkout:"Wyjazd",guests:"Goście",confirm:"Potwierdź rezerwację",smsT:"SMS po nieodebranym telefonie (symulacja)",smsN:"Symulacja, bez prawdziwego SMS.",smsB:"Symuluj nieodebrany telefon",voiceT:"Nocny asystent głosowy (symulacja)",voiceN:"Transkrypcja krok po kroku.",voiceB:"Odtwórz rozmowę",roiT:"Kalkulator ROI",rooms:"Pokoje",occ:"Obłożenie %",shift:"OTA → bezpośrednio, pkt",priceT:"Cena pilota",price:"Pilot $750 + $299/mies.",chips:["Pokój z widokiem na ocean?","Parking?","Godzina zameldowania?","Śniadanie w cenie?","Psy dozwolone?","Późne wymeldowanie?","Leżaki plażowe?","Wi-Fi?"]},
+uk:{tag:"AI-ресепшн — відповідає миттєво, вдень і вночі, 12 мовами",guest:"Чат гостя",sim:"Дзвінок і SMS",admin:"Дашборд власника",roi:"Окупність",send:"Надіслати",ask:"Запитайте про номери, паркування…",book:"Пряме бронювання",name:"Ім'я",phone:"Телефон",checkin:"Заїзд",checkout:"Виїзд",guests:"Гості",confirm:"Підтвердити бронь",smsT:"SMS на пропущений дзвінок (симуляція)",smsN:"Лише симуляція, реальне SMS не надсилається.",smsB:"Симулювати пропущений дзвінок",voiceT:"Нічний голосовий асистент (симуляція)",voiceN:"Транскрипт покроково.",voiceB:"Запустити нічний дзвінок",roiT:"Калькулятор окупності",rooms:"Номери",occ:"Завантаження %",shift:"OTA → прямі, п.п.",priceT:"Ціна пілота",price:"Пілот $750 + $299/міс.",chips:["Номер з видом на океан?","Паркування?","О котрій заїзд?","Сніданок включено?","Можна з собакою?","Пізній виїзд?","Пляжні крісла?","Wi-Fi?"]},
+zh:{tag:"AI前台——全天候即时回复，支持12种语言",guest:"客人聊天",sim:"电话与短信",admin:"业主面板",roi:"投资回报",send:"发送",ask:"咨询房间、停车、早餐…",book:"直接预订更优惠",name:"姓名",phone:"电话",checkin:"入住",checkout:"退房",guests:"客人",confirm:"确认预订",smsT:"未接来电短信回复（模拟）",smsN:"仅模拟，不发送真实短信。",smsB:"模拟未接来电",voiceT:"夜间语音助手（模拟）",voiceN:"逐步通话记录。",voiceB:"播放夜间来电",roiT:"ROI计算器",rooms:"房间数",occ:"入住率 %",shift:"OTA→直订百分点",priceT:"试点价格",price:"试点 750美元 + 每月299美元。",chips:["本周末有海景房吗？","停车？","几点入住？","含早餐吗？","可以带宠物吗？","延迟退房？","沙滩椅？","Wi-Fi？"]},
+ja:{tag:"AIフロント——昼夜を問わず即時対応、12言語対応",guest:"ゲストチャット",sim:"電話とSMS",admin:"オーナー画面",roi:"ROI",send:"送信",ask:"お部屋、駐車場、朝食について…",book:"直接予約でお得",name:"名前",phone:"電話",checkin:"チェックイン",checkout:"チェックアウト",guests:"人数",confirm:"予約を確定",smsT:"不在着信SMS返信（シミュレーション）",smsN:"シミュレーションのみ、実際のSMSは送られません。",smsB:"不在着信を再現",voiceT:"夜間音声アシスタント（シミュレーション）",voiceN:"ステップごとの記録。",voiceB:"夜間通話を再生",roiT:"ROI計算",rooms:"客室数",occ:"稼働率 %",shift:"OTA→直接予約ポイント",priceT:"パイロット料金",price:"パイロット $750 + 月額 $299。",chips:["週末に海の見える部屋は？","駐車場？","チェックイン時間？","朝食付き？","ペット可？","レイトチェックアウト？","ビーチチェア？","Wi-Fi？"]},
+ko:{tag:"AI 프런트데스크 — 밤낮으로 즉시 답변, 12개 언어 지원",guest:"게스트 채팅",sim:"전화와 문자",admin:"소유자 대시보드",roi:"ROI",send:"보내기",ask:"객실, 주차, 조식에 대해 문의…",book:"직접 예약 할인",name:"이름",phone:"전화",checkin:"체크인",checkout:"체크아웃",guests:"인원",confirm:"예약 확정",smsT:"부재중 전화 문자 답장 (시뮬레이션)",smsN:"시뮬레이션만, 실제 문자는 발송되지 않습니다.",smsB:"부재중 전화 시뮬레이션",voiceT:"야간 음성 비서 (시뮬레이션)",voiceN:"단계별 통화 기록.",voiceB:"야간 통화 재생",roiT:"ROI 계산기",rooms:"객실 수",occ:"점유율 %",shift:"OTA → 직접 예약 포인트",priceT:"파일럿 가격",price:"파일럿 $750 + 월 $299.",chips:["이번 주말 오션뷰 객실?","주차?","체크인 시간?","조식 포함?","반려견 가능?","레이트 체크아웃?","해변 의자?","Wi-Fi?"]}
+};
+let lang=(navigator.language||"en").slice(0,2); if(!T[lang]) lang="en";
+let convId=null, selectedUpsells=new Set();
+const $=id=>document.getElementById(id);
+function applyLang(){
+ const t=T[lang]; document.documentElement.lang=lang;
+ $("tagline").textContent=t.tag; $("tabGuest").textContent=t.guest; $("tabSim").textContent=t.sim;
+ $("tabAdmin").textContent=t.admin; $("tabRoi").textContent=t.roi; $("send").textContent=t.send;
+ $("msg").placeholder=t.ask; $("bookTitle").textContent=t.book; $("bookBtn").textContent=t.confirm;
+ $("smsTitle").textContent=t.smsT; $("smsNote").textContent=t.smsN; $("smsBtn").textContent=t.smsB;
+ $("voiceTitle").textContent=t.voiceT; $("voiceNote").textContent=t.voiceN; $("voiceBtn").textContent=t.voiceB;
+ $("roiTitle").textContent=t.roiT; $("priceTitle").textContent=t.priceT; $("priceText").textContent=t.price;
+ document.querySelectorAll("[data-i]").forEach(e=>e.firstChild.textContent=t[e.dataset.i]+" ");
+ $("chips").innerHTML=t.chips.map(c=>`<button>${c}</button>`).join("");
+ document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>sendMsg(b.textContent));
+ document.querySelectorAll("#langs button").forEach(b=>b.classList.toggle("on",b.dataset.l===lang));
+ calcRoi();
+}
+$("langs").innerHTML=LANG_META.map(([l,n])=>`<button data-l="${l}">${n}</button>`).join("");
+document.querySelectorAll("#langs button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;applyLang();greet();});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+ ["guest","sim","admin","roi"].forEach(s=>$(s).classList.toggle("hidden",s!==b.dataset.tab));});
+function bubble(text,who){const d=document.createElement("div");d.className="msg "+who;d.textContent=text;$("chat").appendChild(d);$("chat").scrollTop=1e9;}
+async function greet(){ const r=await api("/api/chat",{message:"hello",lang,conversation_id:convId});
+ convId=r.conversation_id; bubble(r.reply,"ai"); }
+async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});return r.json();}
+async function sendMsg(text){ if(!text.trim())return; bubble(text,"guest"); $("msg").value="";
+ const r=await api("/api/chat",{message:text,lang,conversation_id:convId}); convId=r.conversation_id;
+ setTimeout(()=>{bubble(r.reply,"ai"); if(r.booking_intent) $("bookCard").classList.remove("hidden");},350); }
+$("send").onclick=()=>sendMsg($("msg").value);
+$("msg").addEventListener("keydown",e=>{if(e.key==="Enter")sendMsg($("msg").value);});
+const UP=[["parking","Parking $15"],["late-checkout","Late checkout $35"],["bike-rental","Bike rental $25"]];
+$("upsells").innerHTML=UP.map(([k,n])=>`<button data-u="${k}">+ ${n}</button>`).join("");
+document.querySelectorAll("#upsells button").forEach(b=>b.onclick=()=>{
+ selectedUpsells.has(b.dataset.u)?selectedUpsells.delete(b.dataset.u):selectedUpsells.add(b.dataset.u);
+ b.style.background=selectedUpsells.has(b.dataset.u)?"#f5a623":"";});
+$("bookBtn").onclick=async()=>{ const r=await api("/api/lead",{name:$("bName").value,phone:$("bPhone").value,
+ checkin:$("bIn").value,checkout:$("bOut").value,guests:$("bGuests").value,upsells:[...selectedUpsells],source:"chat"});
+ $("bookResult").textContent=r.ok?`✅ ${r.confirmation} — $${r.lead.amount}`:"Error"; };
+$("smsBtn").onclick=async()=>{ const r=await api("/api/sms-sim",{phone:$("smsPhone").value,lang});
+ $("phoneBox").classList.remove("hidden");
+ $("smsThread").innerHTML=`<div class="sms">📞 Missed call · 11:47 PM</div><div class="sms">${r.sms}</div>`; };
+$("voiceBtn").onclick=()=>{ const lines=[
+ "📞 1:18 AM — incoming call, front desk closed, AI answers",
+ "AI: Thanks for calling Seabreeze Inn, how can I help?",
+ "Caller: Do you have a room tomorrow night? Ocean view?",
+ "AI: Yes — Oceanfront King, $189 direct with free parking. May I take your name and phone?",
+ "Caller: Elena, 703-555-0128.",
+ "AI: Booked, Elena. Confirmation by SMS now. See you tomorrow!"];
+ $("voiceLog").innerHTML=""; lines.forEach((l,i)=>setTimeout(()=>{
+  const d=document.createElement("div");d.className="sms";d.textContent=l;$("voiceLog").appendChild(d);
+  if(window.speechSynthesis&&i>0){const u=new SpeechSynthesisUtterance(l.replace(/^AI:|^Caller:/,""));u.lang=lang;speechSynthesis.speak(u);}
+ },i*1400)); };
+function calcRoi(){ const rooms=+$("rRooms").value||0,occ=(+$("rOcc").value||0)/100,adr=+$("rAdr").value||0,shift=(+$("rShift").value||0)/100;
+ const rev=rooms*occ*adr*30, saved=Math.round(rev*shift*0.14);
+ $("roiOut").textContent=`$${saved.toLocaleString()}/mo saved on OTA commissions vs $299/mo`;
+ $("roiNote").textContent="Estimate: shifted direct bookings avoid ~17% OTA commission, direct cost ~3%."; }
+["rRooms","rOcc","rAdr","rShift"].forEach(id=>$(id).addEventListener("input",calcRoi));
+let dashData=null;
+$("loginBtn").onclick=async()=>{ const r=await api("/api/login",{username:$("aUser").value,password:$("aPass").value});
+ if(!r.ok){$("loginErr").textContent=r.error||"Login failed";return;} loadDash(); };
+async function loadDash(){ const r=await fetch("/api/admin/dashboard"); if(!r.ok)return; dashData=await r.json();
+ $("loginCard").classList.add("hidden"); $("dash").classList.remove("hidden");
+ $("hotelName").textContent=dashData.settings.hotel_name;
+ const k=dashData.kpi;
+ $("kpis").innerHTML=[["Conversations",k.conversations],["Leads",k.leads],["Booked direct",k.booked],
+  ["Recovered $","$"+k.recovered],["OTA commission saved","$"+k.ota_saved],["Upsell $","$"+k.upsell]]
+  .map(([n,v])=>`<div class="kpi"><small>${n}</small><b>${v}</b></div>`).join("");
+ $("leads").innerHTML=dashData.leads.map(l=>`<div class="lead"><b>${l.name}</b> · ${l.phone} · ${l.checkin} → ${l.checkout} · $${l.amount} · ${l.source} · <select data-lead="${l.id}">${["new","contacted","booked","lost"].map(s=>`<option ${s===l.status?"selected":""}>${s}</option>`).join("")}</select></div>`).join("");
+ document.querySelectorAll("[data-lead]").forEach(s=>s.onchange=()=>api("/api/admin/lead-status",{id:s.dataset.lead,status:s.value}));
+ $("convs").innerHTML=dashData.conversations.map(c=>`<div class="conv"><b>${c.channel}</b> <small>${c.lang} · ${new Date(c.created_at).toLocaleString()}</small>${c.messages.map(m=>`<div><small>${m.role}:</small> ${m.text}</div>`).join("")}</div>`).join("")||"<small>No conversations yet</small>";
+ $("settingsForm").innerHTML=Object.entries(dashData.settings).map(([k,v])=>`<label>${k}<input data-set="${k}" value="${String(v).replaceAll('"','&quot;')}"></label>`).join("");
+ const topics=["parking","checkin","latecheckout","beach","pets","breakfast","wifi","pool","directions","price","group"];
+ $("kbForm").innerHTML=topics.map(t=>`<label>${t}<textarea data-kb="${t}" rows="2" placeholder="(built-in answer)">${dashData.knowledge[t]||""}</textarea></label>`).join("");
+}
+$("saveSettings").onclick=async()=>{ const o={};document.querySelectorAll("[data-set]").forEach(i=>o[i.dataset.set]=i.value);
+ await api("/api/admin/settings",o); loadDash(); };
+$("saveKb").onclick=async()=>{ for(const i of document.querySelectorAll("[data-kb]"))
+ if(i.value.trim()) await api("/api/admin/knowledge",{topic:i.dataset.kb,answer:i.value}); loadDash(); };
+applyLang(); greet();
+</script></body></html>

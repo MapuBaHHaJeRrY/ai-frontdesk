@@ -1,0 +1,9 @@
+{
+  "name": "ai-frontdesk",
+  "version": "1.0.0",
+  "description": "AI Front Desk for independent hotels — guest chat in 12 languages, missed-call SMS text-back, voice assistant, owner dashboard. Node + PostgreSQL (Supabase).",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "pg": "^8.13.0" }
+}
